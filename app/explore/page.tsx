@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Coffee, Filter, Search, SlidersHorizontal, X } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
@@ -24,7 +24,7 @@ function priceValue(price: string) {
   return price === "—" ? 99 : price.length;
 }
 
-export default function Explore() {
+function ExploreContent() {
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || "");
   const [area, setArea] = useState(params.get("area") || "All areas");
@@ -254,4 +254,16 @@ export default function Explore() {
     </main>
   );
 }
-
+export default function Explore() {
+  return (
+    <Suspense
+      fallback={
+        <main className="explore-page">
+          Loading cafés...
+        </main>
+      }
+    >
+      <ExploreContent />
+    </Suspense>
+  );
+}
