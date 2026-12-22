@@ -36,3 +36,17 @@ export function locate() {
     );
   });
 }
+
+type Spot = { name: string } & Partial<Place>;
+
+// One at random from the ten closest, or from everywhere when the place is unknown. Nothing repeats until all have been shown, and a chain counts once, as its closest branch.
+export function pickNear<T extends Spot>(spots: T[], here: Place | undefined, shown: string[], random = Math.random): T | undefined {
+  const fresh = spots.filter(({ name }) => !shown.includes(name));
+  let pool = fresh.length ? fresh : spots;
+  if (here) {
+    const distance = ({ latitude, longitude }: T) => (latitude == null || longitude == null ? Infinity : kilometres(here, { latitude, longitude }));
+    pool = [...pool].sort((a, b) => distance(a) - distance(b));
+  }
+  pool = pool.filter(({ name }, index) => pool.findIndex((spot) => spot.name === name) === index).slice(0, here ? 10 : undefined);
+  return pool[Math.floor(random() * pool.length)];
+}

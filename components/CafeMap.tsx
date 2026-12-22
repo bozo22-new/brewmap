@@ -1,11 +1,12 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CircleMarker, MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import type { Cafe } from "@/lib/cafes";
 import { project } from "@/components/AreaTile";
+import CafeSheet from "@/components/CafeSheet";
 import type { Place } from "@/lib/location";
 import { TUMBLER_PATH } from "@/components/Tumbler";
 
@@ -109,32 +110,50 @@ function FitResults({ cafes, here }: { cafes: LocatedCafe[]; here?: Place }) {
   return null;
 }
 
+function useMedia(query: string) {
+  const subscribe = useCallback((update: () => void) => {
+    const media = window.matchMedia(query);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
+}
+
+// Closes the sheet when the map is tapped, and keeps the picked café from hiding behind it.
+function SheetOnMap({ cafe, still, onClose }: { cafe?: LocatedCafe; still: boolean; onClose: () => void }) {
+  const map = useMapEvents({ click: onClose });
+  useEffect(() => {
+    if (!cafe || still) return;
+    const covered = map.getContainer().getBoundingClientRect().bottom - (window.innerHeight - 220);
+    map.panInside([cafe.latitude, cafe.longitude], { paddingTopLeft: [32, 72], paddingBottomRight: [32, Math.max(0, covered) + 32], animate: canAnimate() });
+  }, [map, cafe, still]);
+  return null;
+}
+
 export default function CafeMap({
   items,
   selected,
   onSelect,
   hero = false,
   here,
+  hidden = false,
 }: {
   items: Cafe[];
   selected?: string;
   onSelect?: (id?: string) => void;
   hero?: boolean;
   here?: Place;
+  // True while a phone shows the list instead of this map.
+  hidden?: boolean;
 }) {
   const cafes = useMemo(
     () => items.filter((cafe): cafe is LocatedCafe => cafe.latitude != null && cafe.longitude != null),
     [items]
   );
   const [picked, setPicked] = useState<LocatedCafe>();
-  const [stacked, setStacked] = useState(() => window.matchMedia("(max-width: 900px)").matches);
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 900px)");
-    const update = () => setStacked(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const stacked = useMedia("(max-width: 900px)");
+  const phone = useMedia("(max-width: 760px)");
+  const unpick = useCallback(() => setPicked(undefined), []);
 
   const current = cafes.find((cafe) => cafe.id === selected);
 
@@ -196,7 +215,8 @@ export default function CafeMap({
 
         {here && <Marker position={[here.latitude, here.longitude]} icon={hereIcon} title="You are here" alt="You are here" interactive={false} />}
 
-        {picked && (
+        {phone && <SheetOnMap cafe={picked} still={hero} onClose={unpick} />}
+        {picked && !phone && (
           <Popup
             key={picked.id}
             position={[picked.latitude, picked.longitude]}
@@ -216,6 +236,7 @@ export default function CafeMap({
           </Popup>
         )}
       </MapContainer>
+      {phone && <CafeSheet cafe={hidden ? undefined : picked} onClose={unpick} />}
       {!hero && current && (
         <button type="button" className="button-secondary map-reset" onClick={() => onSelect?.()}>Show all on map</button>
       )}

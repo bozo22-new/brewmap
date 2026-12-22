@@ -60,7 +60,7 @@ export default function Home() {
         <div className="site-width">
           <div className="section-heading">
             <h2 id="featured-title">Four cafés to start with</h2>
-            <Link href="/explore" className="text-link">See all cafés <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
+            <Link href="/discover" className="text-link">More places to try <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
           </div>
           <div className="featured-grid">
             {featured.map((cafe) => <CafeCard key={cafe.id} cafe={cafe} saved={isSaved(cafe.id)} onSave={() => toggleSaved(cafe.id)} />)}

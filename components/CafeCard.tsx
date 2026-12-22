@@ -16,7 +16,7 @@ export default function CafeCard({ cafe, saved, onSave, onSelect, selected = fal
       <div className="cafe-image-wrap">
         <CafePicture cafe={cafe} />
       </div>
-      <button className={`save-button${saved ? " is-saved" : ""}`} type="button" onClick={onSave} aria-label={saved ? `Remove ${cafe.name} from saved cafés` : `Save ${cafe.name}`} aria-pressed={saved}>
+      <button className={`save-button${saved ? " is-saved" : ""}`} type="button" onClick={onSave} aria-label={`Want to visit ${cafe.name}`} aria-pressed={saved}>
         <Bookmark size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <div className="cafe-info">

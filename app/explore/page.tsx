@@ -17,7 +17,7 @@ import NearMeButton from "@/components/NearMeButton";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
 import Tumbler from "@/components/Tumbler";
 
-type SortOption = "recommended" | "near" | "rating" | "price-low" | "price-high";
+type SortOption = "recommended" | "near" | "rating";
 
 // Every listing counts as a café in Chennai, whatever it calls itself.
 const search = createSearch(cafes.map((cafe) => `cafe ${cafe.name} ${cafe.area} ${cafe.description} ${cafe.mapsQuery} ${cafe.tags.join(" ")} chennai`));
@@ -28,11 +28,8 @@ const facilityFilters = [
   "Checked",
   "Open now",
   cafes.some((cafe) => cafe.wifi) && "Wi-Fi",
-  cafes.some((cafe) => cafe.outlets) && "Power outlets",
-  cafes.some((cafe) => cafe.quiet) && "Quiet",
   cafes.some((cafe) => cafe.outdoor) && "Outdoor",
 ].filter((filter): filter is string => Boolean(filter));
-const hasPrices = cafes.some((cafe) => cafe.price !== "—");
 const moods = ["Work & study", "Catch up", "Coffee date", "Specialty coffee"];
 
 const moodMatches: Record<string, string[]> = {
@@ -53,7 +50,7 @@ function readFilters(params: URLSearchParams) {
     area: pick("area", areas, "All areas"),
     filters: facilityFilters.filter((filter) => params.getAll("filter").includes(filter)),
     activeMood: pick("mood", moods, ""),
-    sortBy: pick("sort", [...(knownPlace() ? ["near"] : []), "rating", ...(hasPrices ? ["price-low", "price-high"] : [])], "recommended") as SortOption,
+    sortBy: pick("sort", [...(knownPlace() ? ["near"] : []), "rating"], "recommended") as SortOption,
     limit: Math.max(PAGE, Number(params.get("show")) || 0),
   };
 }
@@ -71,10 +68,6 @@ function writeFilters({ query, area, filters, activeMood, sortBy, limit }: Retur
 
 function distanceTo(cafe: Cafe, place: Place) {
   return cafe.latitude == null || cafe.longitude == null ? Infinity : kilometres(place, { latitude: cafe.latitude, longitude: cafe.longitude });
-}
-
-function priceValue(price: string) {
-  return price === "—" ? 99 : price.length;
 }
 
 function ExploreContent() {
@@ -168,8 +161,6 @@ function ExploreContent() {
       const matchesChecked = !filters.includes("Checked") || !cafe.unchecked;
       const matchesOpen = !filters.includes("Open now") || openIds.has(cafe.id);
       const matchesWifi = !filters.includes("Wi-Fi") || cafe.wifi;
-      const matchesOutlets = !filters.includes("Power outlets") || cafe.outlets;
-      const matchesQuiet = !filters.includes("Quiet") || cafe.quiet;
       const matchesOutdoor = !filters.includes("Outdoor") || cafe.outdoor;
 
       return (
@@ -179,8 +170,6 @@ function ExploreContent() {
         matchesChecked &&
         matchesOpen &&
         matchesWifi &&
-        matchesOutlets &&
-        matchesQuiet &&
         matchesOutdoor
       );
     });
@@ -190,10 +179,6 @@ function ExploreContent() {
       matchingCafes.sort((a, b) => distance.get(a)! - distance.get(b)!);
     } else if (sortBy === "rating") {
       matchingCafes.sort((a, b) => (b.rating === "—" ? -1 : Number(b.rating)) - (a.rating === "—" ? -1 : Number(a.rating)));
-    } else if (sortBy === "price-low") {
-      matchingCafes.sort((a, b) => priceValue(a.price) - priceValue(b.price));
-    } else if (sortBy === "price-high") {
-      matchingCafes.sort((a, b) => priceValue(b.price) - priceValue(a.price));
     }
 
     return matchingCafes;
@@ -276,8 +261,6 @@ function ExploreContent() {
               <option value="recommended">Guide order</option>
               {here && <option value="near">Nearest first</option>}
               <option value="rating">Highest rated</option>
-              {hasPrices && <option value="price-low">Price: low to high</option>}
-              {hasPrices && <option value="price-high">Price: high to low</option>}
             </select>
           </div>
 
@@ -309,7 +292,7 @@ function ExploreContent() {
         </div>
 
         <div className={`map-panel ${mode === "list" ? "hide-mobile" : ""}`}>
-          <CafeMap items={mapResults} selected={selected} onSelect={setSelected} here={near} />
+          <CafeMap items={mapResults} selected={selected} onSelect={setSelected} here={near} hidden={mode === "list"} />
         </div>
       </div>
     </main>

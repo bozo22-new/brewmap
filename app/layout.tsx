@@ -36,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div id="main-content">{children}</div>
           <footer className="footer">
             <nav aria-label="Footer">
+              <Link href="/discover">Discover</Link>
               <Link href="/explore">Explore</Link>
               <Link href="/saved">Saved</Link>
               <Link href="/#about">About the listings</Link>

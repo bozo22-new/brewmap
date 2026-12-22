@@ -50,3 +50,6 @@ export function openStatus(hours: Hours, now: number) {
   const later = periods(hours, today).find(({ opens }) => opens > minute);
   return { open: false, label: later ? `Opens at ${formatTime(later.opens)}` : "Closed now" };
 }
+
+// Listed as open until at least 11:30 pm on all seven days.
+export const openLate = (hours: Hours) => DAY_NAMES.every((_, day) => periods(hours, day).some(({ closes }) => closes >= DAY - 30));

@@ -9,7 +9,7 @@ import { areaPath, reportUrl } from "@/lib/site";
 import CafeGrid from "@/components/CafeGrid";
 import CafePicture from "@/components/CafePicture";
 import OpeningHours from "@/components/OpeningHours";
-import { BackToResults, SaveCafe } from "@/components/CafeActions";
+import { BackToResults, CafeLists, CafeNote } from "@/components/CafeActions";
 
 // The four closest cafés, for when this one is full or shut.
 function closestTo({ id, latitude, longitude }: Cafe) {
@@ -93,7 +93,8 @@ export default async function CafeDetail({ params }: Props) {
           <address>{address}</address>
           {cafe.hours ? <OpeningHours hours={cafe.hours} /> : <p>Check opening hours before you go.</p>}
           <a className="button-primary" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.mapsQuery)}`} target="_blank" rel="noreferrer">Get directions</a>
-          <SaveCafe id={cafe.id} />
+          <CafeLists cafe={{ id: cafe.id, name: cafe.name }} />
+          <CafeNote id={cafe.id} />
           {report && <a className="report-link" href={report} target="_blank" rel="noreferrer">Closed, or something wrong? Tell us</a>}
         </aside>
       </div>

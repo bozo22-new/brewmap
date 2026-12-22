@@ -1,68 +1,72 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { readSaved, setNote, toggleList } from "@/lib/saved";
+import type { ListId, SavedCafes } from "@/lib/saved";
 
-const STORAGE_KEY = "brewmap:saved-cafes";
+const STORAGE_KEY = "brewmap:lists";
+const EARLIER_KEY = "brewmap:saved-cafes";
 
 type SavedCafesContextValue = {
-  savedIds: string[];
+  saved: SavedCafes;
+  // False when the browser refuses to store anything, so lists last only until the page closes.
+  kept: boolean;
   isSaved: (id: string) => boolean;
   toggleSaved: (id: string) => void;
+  toggle: (id: string, list: ListId) => void;
+  note: (id: string, text: string) => void;
 };
 
 const SavedCafesContext = createContext<SavedCafesContextValue | null>(null);
 
 export function SavedCafesProvider({ children }: { children: ReactNode }) {
-  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [saved, setSaved] = useState<SavedCafes>({});
+  const [kept, setKept] = useState(true);
+  const latest = useRef(saved);
+
+  const show = useCallback((next: SavedCafes) => {
+    latest.current = next;
+    setSaved(next);
+  }, []);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: unknown = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
-          setSavedIds(parsed);
-        }
-      }
-    } catch {
-      // Ignore malformed or unavailable local storage and start with an empty list.
-    }
-
-    const syncFromOtherTab = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY) return;
+    const load = () => {
       try {
-        const parsed: unknown = event.newValue ? JSON.parse(event.newValue) : [];
-        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
-          setSavedIds(parsed);
-        }
+        show(readSaved(localStorage.getItem(STORAGE_KEY), localStorage.getItem(EARLIER_KEY)));
       } catch {
-        setSavedIds([]);
+        setKept(false);
       }
     };
+    load();
 
+    const syncFromOtherTab = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) load();
+    };
     window.addEventListener("storage", syncFromOtherTab);
     return () => window.removeEventListener("storage", syncFromOtherTab);
-  }, []);
+  }, [show]);
 
-  const toggleSaved = useCallback((id: string) => {
-    setSavedIds((current) => {
-      const next = current.includes(id)
-        ? current.filter((savedId) => savedId !== id)
-        : [...current, id];
+  const value = useMemo(() => {
+    const save = (next: SavedCafes) => {
+      show(next);
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        setKept(true);
       } catch {
-        // The UI still updates for this session if storage is unavailable.
+        setKept(false);
       }
-      return next;
-    });
-  }, []);
-
-  const value = useMemo(
-    () => ({ savedIds, isSaved: (id: string) => savedIds.includes(id), toggleSaved }),
-    [savedIds, toggleSaved]
-  );
+    };
+    const toggle = (id: string, list: ListId) => save(toggleList(latest.current, id, list));
+    return {
+      saved,
+      kept,
+      isSaved: (id: string) => Boolean(saved[id]?.lists.includes("want")),
+      toggleSaved: (id: string) => toggle(id, "want"),
+      toggle,
+      note: (id: string, text: string) => save(setNote(latest.current, id, text)),
+    };
+  }, [saved, kept, show]);
 
   return <SavedCafesContext.Provider value={value}>{children}</SavedCafesContext.Provider>;
 }
