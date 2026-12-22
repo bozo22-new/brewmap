@@ -3,8 +3,8 @@ const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const siteUrl = host ? `https://${host}` : "http://localhost:3000";
 
-// The Google Form's pre-filled link, made with CAFE typed as the café's name. The report link stays hidden while this is empty.
-export const REPORT_FORM = process.env.NEXT_PUBLIC_REPORT_FORM ?? "";
+// The Google Form's pre-filled link. CAFE is replaced with the café being reported.
+export const REPORT_FORM = "https://docs.google.com/forms/d/e/1FAIpQLScUmFUWTFrUBQrSf7X17WIWMr0L8m0EU9lUBS0HyyxiuYdJ_g/viewform?usp=pp_url&entry.122738874=CAFE";
 
 export function reportUrl(cafe: { id: string; name: string; area: string }, form = REPORT_FORM) {
   return form && form.replace("CAFE", encodeURIComponent(`${cafe.name}, ${cafe.area} (${cafe.id})`));
