@@ -1,9 +1,27 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Star, Trees, Volume1, Wifi, Zap } from "lucide-react";
 import { cafes } from "@/lib/cafes";
+import type { Cafe } from "@/lib/cafes";
+import { formatDistance, kilometres } from "@/lib/location";
+import { areaPath, reportUrl } from "@/lib/site";
+import CafeGrid from "@/components/CafeGrid";
 import CafePicture from "@/components/CafePicture";
+import OpeningHours from "@/components/OpeningHours";
 import { BackToResults, SaveCafe } from "@/components/CafeActions";
+
+// The four closest cafés, for when this one is full or shut.
+function closestTo({ id, latitude, longitude }: Cafe) {
+  if (latitude == null || longitude == null) return [];
+  return cafes
+    .flatMap((cafe) => cafe.id !== id && cafe.latitude != null && cafe.longitude != null
+      ? [{ cafe, km: kilometres({ latitude, longitude }, { latitude: cafe.latitude, longitude: cafe.longitude }) }]
+      : [])
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 4)
+    .map(({ cafe, km }) => ({ cafe, distance: formatDistance(km) }));
+}
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -32,21 +50,23 @@ export default async function CafeDetail({ params }: Props) {
 
   if (!cafe) notFound();
 
+  const report = reportUrl(cafe);
   // mapsQuery is "name, address"; the name is already the page title.
   const address = cafe.mapsQuery.split(", ").slice(1).join(", ");
-  const amenities = [
+  const nearby = closestTo(cafe);
+  const amenities = ([
     [Wifi, "Wi-Fi", cafe.wifi],
     [Zap, "Power outlets", cafe.outlets],
     [Volume1, "Quiet", cafe.quiet],
     [Trees, "Outdoor seating", cafe.outdoor],
-  ] as const;
+  ] as const).filter(([, , listed]) => listed);
 
   return (
     <main className="detail-page">
       <BackToResults />
       <h1>{cafe.name}</h1>
       <p className="detail-meta">
-        <span>{cafe.area}</span>
+        <Link href={areaPath(cafe.area)}>{cafe.area}</Link>
         {cafe.rating !== "—" && <span className="rating"><Star size={14} fill="currentColor" aria-hidden="true" />{cafe.rating} from {cafe.reviews.toLocaleString("en-IN")} reviews</span>}
         {cafe.price !== "—" && <span>{cafe.price}</span>}
       </p>
@@ -58,26 +78,32 @@ export default async function CafeDetail({ params }: Props) {
           <p className="detail-tags">{cafe.tags.join(", ")}</p>
 
           {!cafe.unchecked && <>
+          {amenities.length > 0 && <>
           <h2>Amenities</h2>
           <ul className="amenities">
-            {amenities.map(([Icon, label, listed]) => (
-              <li className={listed ? "is-listed" : undefined} key={label}>
-                <Icon size={18} strokeWidth={1.5} aria-hidden="true" />{label}<span>{listed ? "Listed" : "Not confirmed"}</span>
-              </li>
-            ))}
+            {amenities.map(([Icon, label]) => <li key={label}><Icon size={18} strokeWidth={1.5} aria-hidden="true" />{label}</li>)}
           </ul>
-          <p className="detail-note">Amenities and ratings come from public listings and may have changed. The photo is a stand-in and does not show this café.</p>
+          </>}
+          <p className="detail-note">These details come from public listings and may have changed. If you need Wi-Fi or a plug point, call ahead.{cafe.image && " The photo is a stand-in and does not show this café."}</p>
           </>}
         </section>
 
         <aside className="visit-card" aria-labelledby="visit-title">
           <h2 id="visit-title">Getting there</h2>
           <address>{address}</address>
-          <p>Check opening hours before you go.</p>
+          {cafe.hours ? <OpeningHours hours={cafe.hours} /> : <p>Check opening hours before you go.</p>}
           <a className="button-primary" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.mapsQuery)}`} target="_blank" rel="noreferrer">Get directions</a>
           <SaveCafe id={cafe.id} />
+          {report && <a className="report-link" href={report} target="_blank" rel="noreferrer">Closed, or something wrong? Tell us</a>}
         </aside>
       </div>
+
+      {nearby.length > 0 && (
+        <section className="nearby" aria-labelledby="nearby-title">
+          <h2 id="nearby-title">Cafés nearby</h2>
+          <CafeGrid items={nearby} />
+        </section>
+      )}
     </main>
   );
 }

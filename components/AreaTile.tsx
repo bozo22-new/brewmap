@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Cafe } from "@/lib/cafes";
+import { areaPath } from "@/lib/site";
 import Tumbler from "@/components/Tumbler";
 
 const TILE = 256;
@@ -63,7 +64,7 @@ export default function AreaTile({ area, cafes, size }: AreaTileProps) {
   const center = { x: middle(points.map((point) => point.x)), y: middle(points.map((point) => point.y)) };
 
   return (
-    <Link href={`/explore?area=${encodeURIComponent(area)}`} className={`area-tile${size ? ` is-${size}` : ""}`}>
+    <Link href={areaPath(area)} className={`area-tile${size ? ` is-${size}` : ""}`}>
       {points.length > 0 && (
         <div className="area-map" aria-hidden="true">
           <Streets center={center} zoom={zoom} reach={reach} />

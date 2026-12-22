@@ -6,6 +6,7 @@ import { CircleMarker, MapContainer, TileLayer, Marker, Popup, useMap, useMapEve
 import L from "leaflet";
 import type { Cafe } from "@/lib/cafes";
 import { project } from "@/components/AreaTile";
+import type { Place } from "@/lib/location";
 import { TUMBLER_PATH } from "@/components/Tumbler";
 
 // Pixels between pin centres on the hero map; a pin is 34 wide.
@@ -20,13 +21,17 @@ const cafeIcon = L.divIcon({
   iconAnchor: [17, 17],
 });
 
+const hereIcon = L.divIcon({ className: "brewmap-here", iconSize: [18, 18] });
+
 const canAnimate = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function fitAll(map: L.Map, cafes: LocatedCafe[]) {
+// Shows every result, or only the closest few when the visitor asked for cafés near them.
+function fitAll(map: L.Map, cafes: LocatedCafe[], here?: Place) {
   if (cafes.length === 0) return;
-  map.fitBounds(cafes.map((cafe) => [cafe.latitude, cafe.longitude] as [number, number]), {
+  const places: Place[] = here ? [here, ...cafes.slice(0, 8)] : cafes;
+  map.fitBounds(places.map((place) => [place.latitude, place.longitude] as [number, number]), {
     padding: [24, 24],
-    maxZoom: 14,
+    maxZoom: here ? 16 : 14,
     animate: canAnimate(),
   });
 }
@@ -57,13 +62,13 @@ const Dots = memo(function Dots({ cafes, size, baseZoom, onPick }: DotsProps) {
 });
 
 // Glides to the café being hovered in the list, and back out once nothing is selected.
-function FollowSelected({ cafe, cafes, onMap }: { cafe?: LocatedCafe; cafes: LocatedCafe[]; onMap: boolean }) {
+function FollowSelected({ cafe, cafes, here, onMap }: { cafe?: LocatedCafe; cafes: LocatedCafe[]; here?: Place; onMap: boolean }) {
   const map = useMap();
   const wasSelected = useRef(false);
 
   useEffect(() => {
     if (!cafe) {
-      if (wasSelected.current) fitAll(map, cafes);
+      if (wasSelected.current) fitAll(map, cafes, here);
       wasSelected.current = false;
       return;
     }
@@ -81,13 +86,13 @@ function FollowSelected({ cafe, cafes, onMap }: { cafe?: LocatedCafe; cafes: Loc
   return null;
 }
 
-function FitResults({ cafes }: { cafes: LocatedCafe[] }) {
+function FitResults({ cafes, here }: { cafes: LocatedCafe[]; here?: Place }) {
   const map = useMap();
   // Sorting reorders the list without changing the places, so it must not move the map.
   const key = cafes.map((cafe) => cafe.id).sort().join();
 
   useEffect(() => {
-    const fit = () => fitAll(map, cafes);
+    const fit = () => fitAll(map, cafes, here);
     if (map.getSize().x > 0) fit();
 
     // On phones the map starts hidden behind the list, where Leaflet measures it as 0px wide.
@@ -99,7 +104,7 @@ function FitResults({ cafes }: { cafes: LocatedCafe[] }) {
     observer.observe(map.getContainer());
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, key]);
+  }, [map, key, here]);
 
   return null;
 }
@@ -109,11 +114,13 @@ export default function CafeMap({
   selected,
   onSelect,
   hero = false,
+  here,
 }: {
   items: Cafe[];
   selected?: string;
   onSelect?: (id?: string) => void;
   hero?: boolean;
+  here?: Place;
 }) {
   const cafes = useMemo(
     () => items.filter((cafe): cafe is LocatedCafe => cafe.latitude != null && cafe.longitude != null),
@@ -177,8 +184,8 @@ export default function CafeMap({
           maxZoom={20}
         />
 
-        {!hero && <FitResults cafes={cafes} />}
-        {!hero && <FollowSelected cafe={current} cafes={cafes} onMap={picked?.id === current?.id} />}
+        {!hero && <FitResults cafes={cafes} here={here} />}
+        {!hero && <FollowSelected cafe={current} cafes={cafes} here={here} onMap={picked?.id === current?.id} />}
 
         <Dots cafes={cafes} size={hero ? 2 : 3} baseZoom={hero ? view.zoom : 11} onPick={pick} />
 
@@ -186,6 +193,8 @@ export default function CafeMap({
           <Marker key={cafe.id} position={[cafe.latitude, cafe.longitude]} icon={cafeIcon} title={cafe.name} eventHandlers={{ click: () => pick(cafe) }} />
         ))}
         {!hero && current && <Marker key={current.id} position={[current.latitude, current.longitude]} icon={cafeIcon} interactive={false} />}
+
+        {here && <Marker position={[here.latitude, here.longitude]} icon={hereIcon} title="You are here" alt="You are here" interactive={false} />}
 
         {picked && (
           <Popup

@@ -1,4 +1,7 @@
+import type { Hours } from "./hours";
+import listedHours from "./hours.json";
 import openCafes from "./open-cafes.json";
+import researched from "./researched.json";
 
 export type Cafe = {
   id: string;
@@ -16,6 +19,8 @@ export type Cafe = {
   outdoor: boolean;
   mapsQuery: string;
   sourceUrl: string;
+  // From the café's own site or its public listing; missing when neither gives them.
+  hours?: Hours;
   featured?: boolean;
   // Imported in bulk from open data and not checked by hand.
   unchecked?: boolean;
@@ -2813,7 +2818,10 @@ const checkedCafes: Cafe[] = [
 
 // Overture Maps places, release 2026-12-16 (CDLA-Permissive-2.0 and Apache-2.0), scored 50% or more likely to exist.
 // Rows are [id, name, area, kind, address, latitude, longitude].
-const uncheckedCafes = (openCafes as [string, string, string, string, string, number, number][]).map(
+// Imported cafés since looked into, by id. These details replace the imported ones.
+const details = researched as Record<string, Partial<Cafe>>;
+
+const importedCafes = (openCafes as [string, string, string, string, string, number, number][]).map(
   ([id, name, area, kind, address, latitude, longitude]): Cafe => ({
     id,
     name,
@@ -2831,11 +2839,16 @@ const uncheckedCafes = (openCafes as [string, string, string, string, string, nu
     latitude,
     longitude,
     sourceUrl: "https://overturemaps.org/",
-    unchecked: true,
+    unchecked: !(id in details),
+    ...details[id],
   })
 );
 
-export const cafes: Cafe[] = [...checkedCafes, ...uncheckedCafes];
+export const cafes: Cafe[] = [
+  ...checkedCafes.map((cafe) => ({ ...cafe, hours: (listedHours as Record<string, Hours>)[cafe.id] })),
+  ...importedCafes.filter((cafe) => !cafe.unchecked),
+  ...importedCafes.filter((cafe) => cafe.unchecked),
+];
 
 export const areas = [
   "All areas",

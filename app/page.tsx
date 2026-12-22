@@ -6,9 +6,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
+import { areaPath } from "@/lib/site";
 import AreaTile from "@/components/AreaTile";
 import CafeCard from "@/components/CafeCard";
 import CafeMap from "@/components/CafeMapLoader";
+import NearMeButton from "@/components/NearMeButton";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
 
 const moods = ["Work & study", "Catch up", "Coffee date", "Specialty coffee"];
@@ -21,6 +23,7 @@ const featured = cafes.filter((cafe) => cafe.featured).slice(0, 4);
 export default function Home() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [problem, setProblem] = useState("");
   const { isSaved, toggleSaved } = useSavedCafes();
 
   function searchCafes(event: FormEvent<HTMLFormElement>) {
@@ -41,11 +44,13 @@ export default function Home() {
               <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search cafés by name, area or mood" placeholder="Name, area or mood" />
               <button type="submit">Find cafés</button>
             </form>
-            <div className="chip-row" role="group" aria-label="Search by mood">
+            <div className="chip-row" role="group" aria-label="Quick searches">
+              <NearMeButton onFound={() => router.push("/explore?sort=near")} onProblem={setProblem} />
               {moods.map((mood) => (
                 <button className="chip" key={mood} type="button" onClick={() => router.push(`/explore?q=${encodeURIComponent(mood)}`)}>{mood}</button>
               ))}
             </div>
+            <p className="near-problem" role="status">{problem}</p>
           </div>
         </div>
         <div className="hero-map"><CafeMap hero items={cafes} /></div>
@@ -75,7 +80,7 @@ export default function Home() {
           </ul>
           <div className="chip-row more-areas" role="group" aria-label="More neighbourhoods">
             {neighbourhoods.slice(20).map(({ area }) => (
-              <Link className="chip" key={area} href={`/explore?area=${encodeURIComponent(area)}`}>{area}</Link>
+              <Link className="chip" key={area} href={areaPath(area)}>{area}</Link>
             ))}
           </div>
         </div>
@@ -85,8 +90,9 @@ export default function Home() {
         <div className="site-width split">
           <h2 id="about-title">Where the listings come from</h2>
           <div className="about-copy">
-            <p>Listings with a photo and a description are put together from the café’s own website or its public listing. Wi-Fi, quiet and outdoor seating are marked when one of those sources mentions them.</p>
-            <p>Listings that show a street map instead of a photo come from Overture Maps, an open map dataset. We haven’t checked those yet, so some may have moved or closed.</p>
+            <p>Listings with a description are put together from the café’s own website, its public listing or a published write-up. Wi-Fi, quiet and outdoor seating are marked when one of those sources mentions them.</p>
+            <p>Listings marked “not checked yet” come from Overture Maps, an open map dataset, so some may have moved or closed.</p>
+            <p>Opening hours come from the same sources. “Near me” works in your browser, and your location isn’t sent to us. We count visits to each page without cookies.</p>
             <p>If something isn’t marked, it hasn’t been confirmed yet. The café may still have it, so call ahead if you’re counting on it.</p>
           </div>
         </div>

@@ -4,14 +4,20 @@ import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from
 import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
+import type { Cafe } from "@/lib/cafes";
+import { openStatus } from "@/lib/hours";
+import { formatDistance, kilometres, knownPlace } from "@/lib/location";
+import type { Place } from "@/lib/location";
 import { createSearch } from "@/lib/search";
+import { useNow } from "@/lib/useNow";
 import { LAST_SEARCH } from "@/components/CafeActions";
 import CafeCard from "@/components/CafeCard";
 import CafeMap from "@/components/CafeMapLoader";
+import NearMeButton from "@/components/NearMeButton";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
 import Tumbler from "@/components/Tumbler";
 
-type SortOption = "recommended" | "rating" | "price-low" | "price-high";
+type SortOption = "recommended" | "near" | "rating" | "price-low" | "price-high";
 
 // Every listing counts as a café in Chennai, whatever it calls itself.
 const search = createSearch(cafes.map((cafe) => `cafe ${cafe.name} ${cafe.area} ${cafe.description} ${cafe.mapsQuery} ${cafe.tags.join(" ")} chennai`));
@@ -20,6 +26,7 @@ const search = createSearch(cafes.map((cafe) => `cafe ${cafe.name} ${cafe.area} 
 const PAGE = 48;
 const facilityFilters = [
   "Checked",
+  "Open now",
   cafes.some((cafe) => cafe.wifi) && "Wi-Fi",
   cafes.some((cafe) => cafe.outlets) && "Power outlets",
   cafes.some((cafe) => cafe.quiet) && "Quiet",
@@ -46,7 +53,7 @@ function readFilters(params: URLSearchParams) {
     area: pick("area", areas, "All areas"),
     filters: facilityFilters.filter((filter) => params.getAll("filter").includes(filter)),
     activeMood: pick("mood", moods, ""),
-    sortBy: pick("sort", ["rating", ...(hasPrices ? ["price-low", "price-high"] : [])], "recommended") as SortOption,
+    sortBy: pick("sort", [...(knownPlace() ? ["near"] : []), "rating", ...(hasPrices ? ["price-low", "price-high"] : [])], "recommended") as SortOption,
     limit: Math.max(PAGE, Number(params.get("show")) || 0),
   };
 }
@@ -62,6 +69,10 @@ function writeFilters({ query, area, filters, activeMood, sortBy, limit }: Retur
   return params.toString();
 }
 
+function distanceTo(cafe: Cafe, place: Place) {
+  return cafe.latitude == null || cafe.longitude == null ? Infinity : kilometres(place, { latitude: cafe.latitude, longitude: cafe.longitude });
+}
+
 function priceValue(price: string) {
   return price === "—" ? 99 : price.length;
 }
@@ -75,6 +86,14 @@ function ExploreContent() {
   const [activeMood, setActiveMood] = useState(initial.activeMood);
   const [sortBy, setSortBy] = useState(initial.sortBy);
   const { isSaved, toggleSaved } = useSavedCafes();
+  const [here, setHere] = useState<Place | undefined>(knownPlace);
+  const [problem, setProblem] = useState("");
+  const now = useNow();
+  const openIds = useMemo(
+    () => new Set(cafes.filter((cafe) => cafe.hours && now && openStatus(cafe.hours, now).open).map((cafe) => cafe.id)),
+    [now]
+  );
+  const near = sortBy === "near" ? here : undefined;
   const [selected, setSelected] = useState<string>();
   const [limit, setLimit] = useState(initial.limit);
   const [mode, setMode] = useState<"list" | "map">("list");
@@ -147,6 +166,7 @@ function ExploreContent() {
           cafe.tags.some((cafeTag) => cafeTag.toLowerCase() === tag)
         );
       const matchesChecked = !filters.includes("Checked") || !cafe.unchecked;
+      const matchesOpen = !filters.includes("Open now") || openIds.has(cafe.id);
       const matchesWifi = !filters.includes("Wi-Fi") || cafe.wifi;
       const matchesOutlets = !filters.includes("Power outlets") || cafe.outlets;
       const matchesQuiet = !filters.includes("Quiet") || cafe.quiet;
@@ -157,6 +177,7 @@ function ExploreContent() {
         matchesQuery &&
         matchesMood &&
         matchesChecked &&
+        matchesOpen &&
         matchesWifi &&
         matchesOutlets &&
         matchesQuiet &&
@@ -164,7 +185,10 @@ function ExploreContent() {
       );
     });
 
-    if (sortBy === "rating") {
+    if (near) {
+      const distance = new Map(matchingCafes.map((cafe) => [cafe, distanceTo(cafe, near)]));
+      matchingCafes.sort((a, b) => distance.get(a)! - distance.get(b)!);
+    } else if (sortBy === "rating") {
       matchingCafes.sort((a, b) => (b.rating === "—" ? -1 : Number(b.rating)) - (a.rating === "—" ? -1 : Number(a.rating)));
     } else if (sortBy === "price-low") {
       matchingCafes.sort((a, b) => priceValue(a.price) - priceValue(b.price));
@@ -173,11 +197,11 @@ function ExploreContent() {
     }
 
     return matchingCafes;
-  }, [query, area, filters, activeMood, sortBy]);
+  }, [query, area, filters, activeMood, sortBy, near, openIds]);
 
   // Redrawing hundreds of pins must not hold up typing in the search box.
   const mapResults = useDeferredValue(results);
-  const isFiltered = Boolean(query || filters.length || activeMood || area !== "All areas");
+  const isFiltered = Boolean(query || near || filters.length || activeMood || area !== "All areas");
 
   return (
     <main className="explore-page">
@@ -219,6 +243,15 @@ function ExploreContent() {
           ))}
         </div>
         <div className="chip-row" role="group" aria-label="Amenities">
+          <NearMeButton
+            active={Boolean(near)}
+            onFound={(place) => {
+              setHere(place);
+              setSortBy("near");
+            }}
+            onOff={() => setSortBy("recommended")}
+            onProblem={setProblem}
+          />
           {facilityFilters.map((filter) => (
             <button key={filter} type="button" className="chip" onClick={() => toggleFilter(filter)} aria-pressed={filters.includes(filter)}>
               {filter}
@@ -226,6 +259,8 @@ function ExploreContent() {
           ))}
         </div>
       </div>
+
+      <p className="near-problem" role="status">{problem || (filters.includes("Open now") && "Only cafés with listed hours are shown.")}</p>
 
       <div className="mobile-view-toggle" data-mode={mode}>
         <button type="button" onClick={() => setMode("list")} aria-pressed={mode === "list"}>List</button>
@@ -239,6 +274,7 @@ function ExploreContent() {
             {isFiltered && <button type="button" className="clear-filters" onClick={clearFilters}>Clear filters</button>}
             <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} aria-label="Sort cafés">
               <option value="recommended">Guide order</option>
+              {here && <option value="near">Nearest first</option>}
               <option value="rating">Highest rated</option>
               {hasPrices && <option value="price-low">Price: low to high</option>}
               {hasPrices && <option value="price-high">Price: high to low</option>}
@@ -255,6 +291,7 @@ function ExploreContent() {
                   onSave={() => toggleSaved(cafe.id)}
                   selected={selected === cafe.id}
                   onSelect={setSelected}
+                  distance={near && formatDistance(distanceTo(cafe, near))}
                 />
               ))}
               {results.length > limit && (
@@ -272,7 +309,7 @@ function ExploreContent() {
         </div>
 
         <div className={`map-panel ${mode === "list" ? "hide-mobile" : ""}`}>
-          <CafeMap items={mapResults} selected={selected} onSelect={setSelected} />
+          <CafeMap items={mapResults} selected={selected} onSelect={setSelected} here={near} />
         </div>
       </div>
     </main>
