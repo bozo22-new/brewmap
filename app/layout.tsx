@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/saved">Saved</Link>
               <Link href="/#about">About the listings</Link>
             </nav>
-            <p>Photos are stand-ins from Unsplash and do not show the cafés themselves. Maps © OpenStreetMap contributors, © CARTO.</p>
+            <p>Photos are stand-ins from Unsplash and do not show the cafés themselves. Maps © OpenStreetMap contributors, © CARTO. Unchecked listings from Overture Maps.</p>
           </footer>
         </SavedCafesProvider>
       </body>

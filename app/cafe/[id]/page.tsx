@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Bookmark, Star, Trees, Volume1, Wifi, Zap } from "lucide-react";
 import { cafes } from "@/lib/cafes";
+import CafePicture from "@/components/CafePicture";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
 
 export default function CafeDetail() {
@@ -32,13 +33,14 @@ export default function CafeDetail() {
         {cafe.rating !== "—" && <span className="rating"><Star size={14} fill="currentColor" aria-hidden="true" />{cafe.rating} from {cafe.reviews.toLocaleString("en-IN")} reviews</span>}
         {cafe.price !== "—" && <span>{cafe.price}</span>}
       </p>
-      <img className="detail-image" src={cafe.image} alt="" />
+      <CafePicture cafe={cafe} large />
 
       <div className="detail-columns">
         <section aria-label={`${cafe.name} details`}>
-          <p className="detail-copy">{cafe.description}</p>
+          <p className="detail-copy">{cafe.unchecked ? "This listing comes from open map data and we haven’t checked it yet. Look it up in Google Maps before you go, in case it has moved or closed." : cafe.description}</p>
           <p className="detail-tags">{cafe.tags.join(", ")}</p>
 
+          {!cafe.unchecked && <>
           <h2>Amenities</h2>
           <ul className="amenities">
             {amenities.map(([Icon, label, listed]) => (
@@ -48,6 +50,7 @@ export default function CafeDetail() {
             ))}
           </ul>
           <p className="detail-note">Amenities and ratings come from public listings and may have changed. The photo is a stand-in and does not show this café.</p>
+          </>}
         </section>
 
         <aside className="visit-card" aria-labelledby="visit-title">

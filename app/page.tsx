@@ -34,7 +34,7 @@ export default function Home() {
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-body site-width">
           <div className="hero-copy">
-            <h1 id="home-title">{cafes.length} Chennai cafés on one map</h1>
+            <h1 id="home-title">Chennai, one coffee at a time</h1>
             <p className="hero-sub">From filter coffee in T. Nagar to a courtyard bar in Nungambakkam. Pick a pin, or search by name, area or mood.</p>
             <form className="search-box" onSubmit={searchCafes} role="search">
               <Search size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -55,7 +55,7 @@ export default function Home() {
         <div className="site-width">
           <div className="section-heading">
             <h2 id="featured-title">Four cafés to start with</h2>
-            <Link href="/explore" className="text-link">See all {cafes.length} <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
+            <Link href="/explore" className="text-link">See all cafés <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
           </div>
           <div className="featured-grid">
             {featured.map((cafe) => <CafeCard key={cafe.id} cafe={cafe} saved={isSaved(cafe.id)} onSave={() => toggleSaved(cafe.id)} />)}
@@ -67,12 +67,17 @@ export default function Home() {
         <div className="site-width">
           <h2 id="areas-title">Browse by neighbourhood</h2>
           <ul className="area-mosaic">
-            {neighbourhoods.map((neighbourhood, index) => (
+            {neighbourhoods.slice(0, 20).map((neighbourhood, index) => (
               <li key={neighbourhood.area}>
                 <AreaTile {...neighbourhood} size={index === 0 ? "large" : index === 1 ? "wide" : undefined} />
               </li>
             ))}
           </ul>
+          <div className="chip-row more-areas" role="group" aria-label="More neighbourhoods">
+            {neighbourhoods.slice(20).map(({ area }) => (
+              <Link className="chip" key={area} href={`/explore?area=${encodeURIComponent(area)}`}>{area}</Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -80,7 +85,8 @@ export default function Home() {
         <div className="site-width split">
           <h2 id="about-title">Where the listings come from</h2>
           <div className="about-copy">
-            <p>Each listing is put together from the café’s own website or its public listing. Wi-Fi, quiet and outdoor seating are marked when one of those sources mentions them.</p>
+            <p>Listings with a photo and a description are put together from the café’s own website or its public listing. Wi-Fi, quiet and outdoor seating are marked when one of those sources mentions them.</p>
+            <p>Listings that show a street map instead of a photo come from Overture Maps, an open map dataset. We haven’t checked those yet, so some may have moved or closed.</p>
             <p>If something isn’t marked, it hasn’t been confirmed yet. The café may still have it, so call ahead if you’re counting on it.</p>
           </div>
         </div>

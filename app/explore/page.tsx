@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useDeferredValue, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
@@ -12,7 +12,9 @@ import Tumbler from "@/components/Tumbler";
 type SortOption = "recommended" | "rating" | "price-low" | "price-high";
 
 // Only offer filters and sorts the listings can answer; they appear once the data has them.
+const PAGE = 48;
 const facilityFilters = [
+  "Checked",
   cafes.some((cafe) => cafe.wifi) && "Wi-Fi",
   cafes.some((cafe) => cafe.outlets) && "Power outlets",
   cafes.some((cafe) => cafe.quiet) && "Quiet",
@@ -41,6 +43,7 @@ function ExploreContent() {
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const { isSaved, toggleSaved } = useSavedCafes();
   const [selected, setSelected] = useState<string>();
+  const [limit, setLimit] = useState(PAGE);
   const [mode, setMode] = useState<"list" | "map">("list");
 
   const toggleFilter = (value: string) => {
@@ -68,7 +71,7 @@ function ExploreContent() {
     const normalizedQuery = query.trim().toLowerCase();
     const matchingCafes = cafes.filter((cafe) => {
       const matchesArea = area === "All areas" || cafe.area === area;
-      const searchableText = `${cafe.name} ${cafe.area} ${cafe.description} ${cafe.tags.join(" ")}`.toLowerCase();
+      const searchableText = `${cafe.name} ${cafe.area} ${cafe.description} ${cafe.mapsQuery.replace("Chennai", "")} ${cafe.tags.join(" ")}`.toLowerCase();
       const queryMoodTags = moodMatches[query.trim()] || [];
       const matchesQuery =
         !normalizedQuery ||
@@ -79,6 +82,7 @@ function ExploreContent() {
         (moodMatches[activeMood] || []).some((tag) =>
           cafe.tags.some((cafeTag) => cafeTag.toLowerCase() === tag)
         );
+      const matchesChecked = !filters.includes("Checked") || !cafe.unchecked;
       const matchesWifi = !filters.includes("Wi-Fi") || cafe.wifi;
       const matchesOutlets = !filters.includes("Power outlets") || cafe.outlets;
       const matchesQuiet = !filters.includes("Quiet") || cafe.quiet;
@@ -88,6 +92,7 @@ function ExploreContent() {
         matchesArea &&
         matchesQuery &&
         matchesMood &&
+        matchesChecked &&
         matchesWifi &&
         matchesOutlets &&
         matchesQuiet &&
@@ -106,6 +111,8 @@ function ExploreContent() {
     return matchingCafes;
   }, [query, area, filters, activeMood, sortBy]);
 
+  // Redrawing hundreds of pins must not hold up typing in the search box.
+  const mapResults = useDeferredValue(results);
   const isFiltered = Boolean(query || filters.length || activeMood || area !== "All areas");
 
   return (
@@ -176,7 +183,7 @@ function ExploreContent() {
 
           {results.length > 0 ? (
             <div className="results-grid">
-              {results.map((cafe) => (
+              {results.slice(0, limit).map((cafe) => (
                 <CafeCard
                   key={cafe.id}
                   cafe={cafe}
@@ -186,6 +193,9 @@ function ExploreContent() {
                   onSelect={setSelected}
                 />
               ))}
+              {results.length > limit && (
+                <button type="button" className="button-secondary show-more" onClick={() => setLimit(limit + PAGE)}>Show more cafés</button>
+              )}
             </div>
           ) : (
             <div className="empty-state">
@@ -198,7 +208,7 @@ function ExploreContent() {
         </div>
 
         <div className={`map-panel ${mode === "list" ? "hide-mobile" : ""}`}>
-          <CafeMap items={results} selected={selected} onSelect={setSelected} />
+          <CafeMap items={mapResults} selected={selected} onSelect={setSelected} />
         </div>
       </div>
     </main>

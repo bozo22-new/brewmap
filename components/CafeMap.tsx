@@ -1,31 +1,85 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
 import type { Cafe } from "@/lib/cafes";
+import { project } from "@/components/AreaTile";
 import { TUMBLER_PATH } from "@/components/Tumbler";
 
+// Pixels between pin centres on the hero map; a pin is 34 wide.
+const PIN_GAP = 64;
+
 type LocatedCafe = Cafe & { latitude: number; longitude: number };
-// leaflet.markercluster does not add its types to Leaflet's namespace; these are the parts used here.
-type ClusterGroup = { hasLayer: (layer: L.Layer) => boolean; getVisibleParent: (marker: L.Marker) => L.Marker | null };
 
 const cafeIcon = L.divIcon({
   className: "brewmap-marker-wrapper",
   html: `<div class="brewmap-marker"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="${TUMBLER_PATH}"/></svg></div>`,
   iconSize: [34, 34],
   iconAnchor: [17, 17],
-  popupAnchor: [0, -18],
 });
 
-const clusterIcon = (cluster: { getChildCount: () => number }) =>
-  L.divIcon({
-    className: "brewmap-marker-wrapper",
-    html: `<div class="brewmap-marker is-cluster">${cluster.getChildCount()}</div>`,
-    iconSize: [38, 38],
+const canAnimate = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function fitAll(map: L.Map, cafes: LocatedCafe[]) {
+  if (cafes.length === 0) return;
+  map.fitBounds(cafes.map((cafe) => [cafe.latitude, cafe.longitude] as [number, number]), {
+    padding: [24, 24],
+    maxZoom: 14,
+    animate: canAnimate(),
   });
+}
+
+type DotsProps = { cafes: LocatedCafe[]; size: number; baseZoom: number; onPick: (cafe: LocatedCafe) => void };
+
+// Every café as a small dot that grows as you zoom in. Drawn on one canvas, so hundreds stay quick.
+const Dots = memo(function Dots({ cafes, size, baseZoom, onPick }: DotsProps) {
+  const map = useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  // The tolerance makes a dot easier to hit than it looks.
+  const renderer = useMemo(() => L.canvas({ tolerance: 6 }), []);
+  const radius = size + Math.max(0, zoom - baseZoom) * 1.2;
+
+  return cafes.map((cafe) => (
+    <CircleMarker
+      key={cafe.id}
+      center={[cafe.latitude, cafe.longitude]}
+      radius={radius}
+      renderer={renderer}
+      stroke={false}
+      fillColor="#c99d6c"
+      fillOpacity={0.6}
+      bubblingMouseEvents={false}
+      eventHandlers={{ click: () => onPick(cafe) }}
+    />
+  ));
+});
+
+// Glides to the café being hovered in the list, and back out once nothing is selected.
+function FollowSelected({ cafe, cafes, onMap }: { cafe?: LocatedCafe; cafes: LocatedCafe[]; onMap: boolean }) {
+  const map = useMap();
+  const wasSelected = useRef(false);
+
+  useEffect(() => {
+    if (!cafe) {
+      if (wasSelected.current) fitAll(map, cafes);
+      wasSelected.current = false;
+      return;
+    }
+    wasSelected.current = true;
+    // A café picked on the map is already in view, and on phones the map may be hidden.
+    if (onMap || map.getSize().x === 0) return;
+    // Wait a moment so sweeping the pointer across the list does not drag the map along.
+    const timer = setTimeout(() => {
+      map.flyTo([cafe.latitude, cafe.longitude], 15, { duration: 0.9, animate: canAnimate() });
+    }, 160);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, cafe?.id]);
+
+  return null;
+}
 
 function FitResults({ cafes }: { cafes: LocatedCafe[] }) {
   const map = useMap();
@@ -33,14 +87,7 @@ function FitResults({ cafes }: { cafes: LocatedCafe[] }) {
   const key = cafes.map((cafe) => cafe.id).sort().join();
 
   useEffect(() => {
-    const fit = () => {
-      if (cafes.length === 0) return;
-      map.fitBounds(cafes.map((cafe) => [cafe.latitude, cafe.longitude] as [number, number]), {
-        padding: [48, 48],
-        maxZoom: 14,
-        animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      });
-    };
+    const fit = () => fitAll(map, cafes);
     if (map.getSize().x > 0) fit();
 
     // On phones the map starts hidden behind the list, where Leaflet measures it as 0px wide.
@@ -65,34 +112,59 @@ export default function CafeMap({
 }: {
   items: Cafe[];
   selected?: string;
-  onSelect?: (id: string) => void;
+  onSelect?: (id?: string) => void;
   hero?: boolean;
 }) {
   const cafes = useMemo(
     () => items.filter((cafe): cafe is LocatedCafe => cafe.latitude != null && cafe.longitude != null),
     [items]
   );
-  const markers = useRef(new Map<string, L.Marker>());
-  const clusters = useRef<ClusterGroup>(null);
-  const [stacked] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+  const [picked, setPicked] = useState<LocatedCafe>();
+  const [stacked, setStacked] = useState(() => window.matchMedia("(max-width: 900px)").matches);
 
-  // Light the café's pin, or the cluster it is currently folded into, without moving the map.
   useEffect(() => {
-    const marker = selected ? markers.current.get(selected) : undefined;
-    if (!marker || !clusters.current?.hasLayer(marker)) return;
-    const pin = (clusters.current.getVisibleParent(marker) ?? marker).getElement();
-    pin?.classList.add("is-active");
-    return () => pin?.classList.remove("is-active");
+    const query = window.matchMedia("(max-width: 900px)");
+    const update = () => setStacked(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  const current = cafes.find((cafe) => cafe.id === selected);
+
+  // Moving on to another card in the list closes the popup left open on the map.
+  useEffect(() => {
+    setPicked((cafe) => (cafe?.id === selected ? cafe : undefined));
   }, [selected]);
+
+  const pick = useCallback((cafe: LocatedCafe) => {
+    setPicked(cafe);
+    onSelect?.(cafe.id);
+  }, [onSelect]);
 
   // Wide hero: the coast sits left of centre so the headline lies over the Bay of Bengal.
   const view: { center: [number, number]; zoom: number } =
     hero && !stacked ? { center: [13.0, 80.3], zoom: 12 } : { center: [13.0, 80.24], zoom: 11 };
 
+  // The hero pins checked cafés that sit well apart and leaves the rest to the dots, so the city stays readable.
+  const pinned = useMemo(() => {
+    if (!hero) return [];
+    const taken: { x: number; y: number }[] = [];
+    return cafes.filter((cafe) => {
+      if (cafe.unchecked) return false;
+      const point = project(cafe.latitude, cafe.longitude, view.zoom);
+      if (taken.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < PIN_GAP)) return false;
+      taken.push(point);
+      return true;
+    });
+  }, [cafes, hero, view.zoom]);
+
   return (
     <div className="leaflet-map-shell">
       <MapContainer
+        // Leaflet reads its starting view once, so the hero starts over when its layout flips.
+        key={hero ? String(stacked) : undefined}
         {...view}
+        minZoom={hero ? view.zoom : undefined}
         // The hero spans the page, so it must let the wheel and one-finger swipes scroll past it.
         scrollWheelZoom={!hero}
         dragging={!hero || !L.Browser.mobile}
@@ -100,49 +172,44 @@ export default function CafeMap({
       >
         <TileLayer
           attribution='&copy; OpenStreetMap contributors &copy; CARTO'
-          url={`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${process.env.NEXT_PUBLIC_CARTO_BASEMAP_KEY}`}
+          url={`https://{s}.basemaps.cartocdn.com/${hero ? "dark_nolabels" : "dark_all"}/{z}/{x}/{y}{r}.png?key=${process.env.NEXT_PUBLIC_CARTO_BASEMAP_KEY}`}
           subdomains="abcd"
           maxZoom={20}
         />
 
         {!hero && <FitResults cafes={cafes} />}
+        {!hero && <FollowSelected cafe={current} cafes={cafes} onMap={picked?.id === current?.id} />}
 
-        <MarkerClusterGroup
-          ref={clusters}
-          chunkedLoading
-          showCoverageOnHover={false}
-          spiderfyOnMaxZoom
-          maxClusterRadius={42}
-          iconCreateFunction={clusterIcon}
-        >
-          {cafes.map((cafe) => (
-            <Marker
-              key={cafe.id}
-              ref={(marker) => {
-                if (marker) markers.current.set(cafe.id, marker);
-                else markers.current.delete(cafe.id);
-              }}
-              position={[cafe.latitude, cafe.longitude]}
-              icon={cafeIcon}
-              title={cafe.name}
-              eventHandlers={{ click: () => onSelect?.(cafe.id) }}
-            >
-              <Popup>
-                <div className="brewmap-popup">
-                  <strong>{cafe.name}</strong>
-                  <span>{cafe.area}</span>
-                  <div>
-                    <Link href={`/cafe/${cafe.id}`}>View café</Link>
-                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.mapsQuery)}`} target="_blank" rel="noreferrer">
-                      Directions
-                    </a>
-                  </div>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MarkerClusterGroup>
+        <Dots cafes={cafes} size={hero ? 2 : 3} baseZoom={hero ? view.zoom : 11} onPick={pick} />
+
+        {pinned.map((cafe) => (
+          <Marker key={cafe.id} position={[cafe.latitude, cafe.longitude]} icon={cafeIcon} title={cafe.name} eventHandlers={{ click: () => pick(cafe) }} />
+        ))}
+        {!hero && current && <Marker key={current.id} position={[current.latitude, current.longitude]} icon={cafeIcon} interactive={false} />}
+
+        {picked && (
+          <Popup
+            key={picked.id}
+            position={[picked.latitude, picked.longitude]}
+            offset={[0, -14]}
+            eventHandlers={{ remove: () => setPicked((cafe) => (cafe === picked ? undefined : cafe)) }}
+          >
+            <div className="brewmap-popup">
+              <strong>{picked.name}</strong>
+              <span>{picked.area}</span>
+              <div>
+                <Link href={`/cafe/${picked.id}`}>View café</Link>
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(picked.mapsQuery)}`} target="_blank" rel="noreferrer">
+                  Directions
+                </a>
+              </div>
+            </div>
+          </Popup>
+        )}
       </MapContainer>
+      {!hero && current && (
+        <button type="button" className="button-secondary map-reset" onClick={() => onSelect?.()}>Show all on map</button>
+      )}
     </div>
   );
 }
