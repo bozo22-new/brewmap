@@ -4,19 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Coffee, MapPin, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
+import AreaTile from "@/components/AreaTile";
 import CafeCard from "@/components/CafeCard";
 import CafeMap from "@/components/CafeMapLoader";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
 
 const moods = ["Work & study", "Catch up", "Coffee date", "Specialty coffee"];
-const neighbourhoods = areas.filter((area) => area !== "All areas");
+const neighbourhoods = areas
+  .filter((area) => area !== "All areas")
+  .map((area) => ({ area, cafes: cafes.filter((cafe) => cafe.area === area) }))
+  .sort((a, b) => b.cafes.length - a.cafes.length);
+const featured = cafes.filter((cafe) => cafe.featured).slice(0, 4);
+
 export default function Home() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const { isSaved, toggleSaved } = useSavedCafes();
-  const featured = cafes.filter((cafe) => cafe.featured).slice(0, 4);
 
   function searchCafes(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,39 +31,33 @@ export default function Home() {
 
   return (
     <main>
-      <section className="hero site-width" data-enter aria-labelledby="home-title">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-dot" /> The Chennai café guide</div>
-          <h1 id="home-title">Café guide<br />for <em>Chennai.</em></h1>
-          <p className="hero-sub">Search {cafes.length} café listings across {neighbourhoods.length} Chennai neighbourhoods. Compare tags, listed amenities and map locations.</p>
-          <label className="search-field-label" htmlFor="home-cafe-search">Search cafés by name, area or mood</label>
-          <form className="search-box" onSubmit={searchCafes} role="search">
-            <Search size={19} aria-hidden="true" />
-            <input id="home-cafe-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Café, neighbourhood or mood" />
-            <button type="submit">Find cafés <ArrowRight size={16} aria-hidden="true" /></button>
-          </form>
-          <div className="mood-row" aria-label="Search by mood">
-            <span>Start with a mood</span>
-            {moods.map((mood) => (
-              <button className="mood" key={mood} type="button" onClick={() => router.push(`/explore?q=${encodeURIComponent(mood)}`)}>{mood}</button>
-            ))}
+      <section className="hero" aria-labelledby="home-title">
+        <div className="hero-body site-width">
+          <div className="hero-copy">
+            <h1 id="home-title">{cafes.length} Chennai cafés on one map</h1>
+            <p className="hero-sub">From filter coffee in T. Nagar to a courtyard bar in Nungambakkam. Pick a pin, or search by name, area or mood.</p>
+            <form className="search-box" onSubmit={searchCafes} role="search">
+              <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search cafés by name, area or mood" placeholder="Name, area or mood" />
+              <button type="submit">Find cafés</button>
+            </form>
+            <div className="chip-row" role="group" aria-label="Search by mood">
+              {moods.map((mood) => (
+                <button className="chip" key={mood} type="button" onClick={() => router.push(`/explore?q=${encodeURIComponent(mood)}`)}>{mood}</button>
+              ))}
+            </div>
           </div>
-          <div className="hero-location"><MapPin size={16} aria-hidden="true" /> Currently showing <strong>Chennai, India</strong></div>
         </div>
-        <div className="hero-map-frame">
-          <CafeMap items={cafes} onSelect={(id) => router.push(`/cafe/${id}`)} />
-          <div className="hero-map-badge"><Coffee size={18} aria-hidden="true" /><div><strong>{cafes.length} café listings</strong><span>Across {neighbourhoods.length} neighbourhoods</span></div></div>
-          <div className="hero-map-legend"><MapPin size={15} aria-hidden="true" /> Select a pin to view a café</div>
-        </div>
+        <div className="hero-map"><CafeMap hero items={cafes} /></div>
       </section>
 
       <section className="section featured-section" aria-labelledby="featured-title">
         <div className="site-width">
           <div className="section-heading">
-            <div><div className="eyebrow">A place to begin</div><h2 id="featured-title">Cafés to start with</h2><p>Four listings from the Chennai guide.</p></div>
-            <Link href="/explore" className="text-link">See all cafés <ArrowRight size={17} aria-hidden="true" /></Link>
+            <h2 id="featured-title">Four cafés to start with</h2>
+            <Link href="/explore" className="text-link">See all {cafes.length} <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
           </div>
-          <div className="cafe-grid">
+          <div className="featured-grid">
             {featured.map((cafe) => <CafeCard key={cafe.id} cafe={cafe} saved={isSaved(cafe.id)} onSave={() => toggleSaved(cafe.id)} />)}
           </div>
         </div>
@@ -66,18 +65,25 @@ export default function Home() {
 
       <section className="section" id="neighbourhoods" aria-labelledby="areas-title">
         <div className="site-width">
-          <div className="section-heading">
-            <div><div className="eyebrow">Eight areas in the guide</div><h2 id="areas-title">Browse by neighbourhood</h2><p>Choose an area to see its cafés on the map.</p></div>
-          </div>
-          <div className="area-grid">
-            {neighbourhoods.map((area, index) => <Link href={`/explore?area=${encodeURIComponent(area)}`} className="area-tile" key={area}><span>{String(index + 1).padStart(2, "0")}</span><strong>{area}</strong><ArrowRight size={17} aria-hidden="true" /></Link>)}
-          </div>
+          <h2 id="areas-title">Browse by neighbourhood</h2>
+          <ul className="area-mosaic">
+            {neighbourhoods.map((neighbourhood, index) => (
+              <li key={neighbourhood.area}>
+                <AreaTile {...neighbourhood} size={index === 0 ? "large" : index === 1 ? "wide" : undefined} />
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section className="site-width about-band" id="about" aria-labelledby="about-title">
-        <div><div className="eyebrow">How BrewMap works</div><h2 id="about-title">A guide to Chennai cafés</h2></div>
-        <p>Search a café name, neighbourhood or mood. Compare listed amenities, bookmark cafés, then open directions when you are ready to go.</p>
+      <section className="section featured-section" id="about" aria-labelledby="about-title">
+        <div className="site-width split">
+          <h2 id="about-title">Where the listings come from</h2>
+          <div className="about-copy">
+            <p>Each listing is put together from the café’s own website or its public listing. Wi-Fi, quiet and outdoor seating are marked when one of those sources mentions them.</p>
+            <p>If something isn’t marked, it hasn’t been confirmed yet. The café may still have it, so call ahead if you’re counting on it.</p>
+          </div>
+        </div>
       </section>
     </main>
   );

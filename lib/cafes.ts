@@ -56,7 +56,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&q=85",
+      "https://images.unsplash.com/photo-1507133750040-4a8f57021571?w=900&q=85",
     tags: ["Specialty coffee", "Coffee date"],
     wifi: false,
     outlets: false,
@@ -77,7 +77,7 @@ export const cafes: Cafe[] = [
     rating: "4.7",
     reviews: 1532,
     image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=85",
+      "https://images.unsplash.com/photo-1519676867240-f03562e64548?w=900&q=85",
     tags: ["Desserts", "Coffee date"],
     wifi: false,
     outlets: false,
@@ -99,7 +99,7 @@ export const cafes: Cafe[] = [
     rating: "4.2",
     reviews: 2770,
     image:
-      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=900&q=85",
+      "https://images.unsplash.com/photo-1608198093002-ad4e005484ec?w=900&q=85",
     tags: ["Bakery", "Desserts", "Brunch"],
     wifi: false,
     outlets: false,
@@ -121,7 +121,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=900&q=85",
+      "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=900&q=85",
     tags: ["Specialty coffee", "Outdoor seating"],
     wifi: false,
     outlets: false,
@@ -143,7 +143,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&q=85",
+      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=85",
     tags: ["Specialty coffee", "Outdoor seating"],
     wifi: false,
     outlets: false,
@@ -165,7 +165,7 @@ export const cafes: Cafe[] = [
     rating: "4.4",
     reviews: 2352,
     image:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=85",
+      "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=900&q=85",
     tags: ["Brunch", "Bakery", "Specialty coffee"],
     wifi: false,
     outlets: false,
@@ -188,7 +188,7 @@ export const cafes: Cafe[] = [
     rating: "4.3",
     reviews: 818,
     image:
-      "https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=900&q=85",
+      "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=900&q=85",
     tags: ["Specialty coffee"],
     wifi: false,
     outlets: false,
@@ -211,7 +211,7 @@ export const cafes: Cafe[] = [
     rating: "4.5",
     reviews: 1130,
     image:
-      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=900&q=85",
+      "https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=900&q=85",
     tags: ["Desserts", "Brunch", "Coffee date"],
     wifi: false,
     outlets: false,
@@ -234,7 +234,7 @@ export const cafes: Cafe[] = [
     rating: "4.0",
     reviews: 4,
     image:
-      "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=900&q=85",
+      "https://images.unsplash.com/photo-1534040385115-33dcb3acba5b?w=900&q=85",
     tags: ["Work & study", "Specialty coffee"],
     wifi: true,
     outlets: false,
@@ -256,7 +256,7 @@ export const cafes: Cafe[] = [
     rating: "4.5",
     reviews: 679,
     image:
-      "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=900&q=85",
+      "https://images.unsplash.com/photo-1541167760496-1628856ab772?w=900&q=85",
     tags: ["Specialty coffee", "Work & study"],
     wifi: false,
     outlets: false,
@@ -279,7 +279,7 @@ export const cafes: Cafe[] = [
     rating: "4.4",
     reviews: 1590,
     image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&q=85",
+      "https://images.unsplash.com/photo-1504753793650-d4a2b783c15e?w=900&q=85",
     tags: ["Brunch", "Desserts"],
     wifi: false,
     outlets: false,
@@ -301,7 +301,7 @@ export const cafes: Cafe[] = [
     rating: "4.7",
     reviews: 208,
     image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=85",
+      "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=900&q=85",
     tags: ["Coffee date", "Cosy"],
     wifi: false,
     outlets: false,
@@ -324,7 +324,7 @@ export const cafes: Cafe[] = [
     rating: "4.6",
     reviews: 423,
     image:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=85",
+      "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&q=85",
     tags: ["Brunch", "Bakery", "Specialty coffee"],
     wifi: false,
     outlets: false,
@@ -346,7 +346,7 @@ export const cafes: Cafe[] = [
     rating: "4.1",
     reviews: 76,
     image:
-      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=900&q=85",
+      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900&q=85",
     tags: ["Desserts", "Coffee date"],
     wifi: false,
     outlets: false,
@@ -368,7 +368,7 @@ export const cafes: Cafe[] = [
     rating: "4.3",
     reviews: 1157,
     image:
-      "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=900&q=85",
+      "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=900&q=85",
     tags: ["Outdoor seating", "Catch up"],
     wifi: false,
     outlets: false,
@@ -391,7 +391,7 @@ export const cafes: Cafe[] = [
     rating: "4.3",
     reviews: 182,
     image:
-      "https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=900&q=85",
+      "https://images.unsplash.com/photo-1593443320739-77f74939d0da?w=900&q=85",
     tags: ["Specialty coffee"],
     wifi: false,
     outlets: false,
@@ -414,7 +414,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&q=85",
+      "https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=900&q=85",
     tags: ["Bakery", "Desserts"],
     wifi: false,
     outlets: false,
@@ -436,7 +436,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=85",
+      "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=900&q=85",
     tags: ["Catch up"],
     wifi: false,
     outlets: false,
@@ -457,7 +457,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=85",
+      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&q=85",
     tags: ["Coffee date", "Outdoor seating"],
     wifi: false,
     outlets: false,
@@ -479,7 +479,7 @@ export const cafes: Cafe[] = [
     rating: "4.1",
     reviews: 783,
     image:
-      "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=900&q=85",
+      "https://images.unsplash.com/photo-1485808191679-5f86510681a2?w=900&q=85",
     tags: ["Specialty coffee"],
     wifi: false,
     outlets: false,
@@ -502,7 +502,7 @@ export const cafes: Cafe[] = [
     rating: "4.3",
     reviews: 63,
     image:
-      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=900&q=85",
+      "https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&q=85",
     tags: ["Tea", "Catch up"],
     wifi: true,
     outlets: false,
@@ -524,7 +524,7 @@ export const cafes: Cafe[] = [
     rating: "4.6",
     reviews: 355,
     image:
-      "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=900&q=85",
+      "https://images.unsplash.com/photo-1606503153255-59d8b8b82176?w=900&q=85",
     tags: ["Catch up", "Games"],
     wifi: false,
     outlets: false,
@@ -547,7 +547,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=85",
+      "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?w=900&q=85",
     tags: ["Specialty coffee", "Bakery"],
     wifi: false,
     outlets: false,
@@ -569,7 +569,7 @@ export const cafes: Cafe[] = [
     rating: "4.4",
     reviews: 2440,
     image:
-      "https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=900&q=85",
+      "https://images.unsplash.com/photo-1610889556528-9a770e32642f?w=900&q=85",
     tags: ["Filter coffee", "Quick coffee"],
     wifi: false,
     outlets: false,
@@ -591,7 +591,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&q=85",
+      "https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?w=900&q=85",
     tags: ["Brunch", "Coffee date"],
     wifi: false,
     outlets: false,
@@ -613,7 +613,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=85",
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=900&q=85",
     tags: ["Specialty coffee", "Bakery"],
     wifi: false,
     outlets: false,
@@ -634,7 +634,7 @@ export const cafes: Cafe[] = [
     rating: "4.2",
     reviews: 1747,
     image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=85",
+      "https://images.unsplash.com/photo-1498804103079-a6351b050096?w=900&q=85",
     tags: ["Filter coffee", "Quick coffee"],
     wifi: false,
     outlets: false,
@@ -656,7 +656,7 @@ export const cafes: Cafe[] = [
     rating: "4.5",
     reviews: 1030,
     image:
-      "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=900&q=85",
+      "https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=900&q=85",
     tags: ["Coffee date", "Work & study"],
     wifi: false,
     outlets: false,
@@ -678,7 +678,7 @@ export const cafes: Cafe[] = [
     rating: "—",
     reviews: 0,
     image:
-      "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=900&q=85",
+      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&q=85",
     tags: ["Brunch", "Catch up"],
     wifi: false,
     outlets: false,

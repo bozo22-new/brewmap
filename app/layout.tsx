@@ -1,16 +1,20 @@
 import "leaflet/dist/leaflet.css";
-import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Funnel_Display, Funnel_Sans } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 import Header from "@/components/Header";
 import { SavedCafesProvider } from "@/components/SavedCafesProvider";
 
+const display = Funnel_Display({ subsets: ["latin"], variable: "--font-funnel-display" });
+const body = Funnel_Sans({ subsets: ["latin"], variable: "--font-funnel-sans" });
+
 export const metadata: Metadata = {
-  title: "BrewMap — Chennai café guide",
+  title: "BrewMap, a map of Chennai cafés",
   description: "Search café listings across Chennai, compare neighbourhoods and amenities, and save places for later.",
   openGraph: {
-    title: "BrewMap — Chennai café guide",
+    title: "BrewMap, a map of Chennai cafés",
     description: "Search café listings across Chennai, compare neighbourhoods and amenities, and save places for later.",
     type: "website",
   },
@@ -22,15 +26,18 @@ export const viewport: Viewport = { themeColor: "#1b1815", width: "device-width"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-type="software" data-radius="soft" data-buttons="solid">
+    <html lang="en" data-type="software" data-radius="soft" data-buttons="solid" className={`${display.variable} ${body.variable}`}>
       <body>
         <SavedCafesProvider>
           <Header />
           <div id="main-content">{children}</div>
           <footer className="footer">
-            <div className="footer-brand">brewmap<span>.</span></div>
-            <p>Representative café photographs via Unsplash.</p>
-            <span>Chennai, India</span>
+            <nav aria-label="Footer">
+              <Link href="/explore">Explore</Link>
+              <Link href="/saved">Saved</Link>
+              <Link href="/#about">About the listings</Link>
+            </nav>
+            <p>Photos are stand-ins from Unsplash and do not show the cafés themselves. Maps © OpenStreetMap contributors, © CARTO.</p>
           </footer>
         </SavedCafesProvider>
       </body>

@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, Coffee, Compass, Trash2 } from "lucide-react";
+import { flushSync } from "react-dom";
 import { cafes } from "@/lib/cafes";
 import CafeCard from "@/components/CafeCard";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
+import Tumbler from "@/components/Tumbler";
+
+// Lets the remaining cards slide into the gap; browsers without view transitions just update.
+function withTransition(update: () => void) {
+  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
+  document.startViewTransition(() => flushSync(update));
+}
 
 export default function Saved() {
   const { savedIds, isSaved, toggleSaved } = useSavedCafes();
@@ -12,34 +19,29 @@ export default function Saved() {
 
   return (
     <main className="saved-page">
-      <div className="eyebrow">Your saved places</div>
-      <div className="saved-heading-row" data-enter>
-        <div>
-          <h1>Saved <em>cafés.</em></h1>
-          <p className="saved-subtitle">Places you have bookmarked for later.</p>
-        </div>
+      <div className="page-heading">
+        <h1>Saved cafés</h1>
         {savedCafes.length > 0 && (
-          <button className="clear-saved-button" onClick={() => savedCafes.forEach((cafe) => toggleSaved(cafe.id))}>
-            <Trash2 size={14} /> Clear saved
+          <button className="quiet-button" type="button" onClick={() => withTransition(() => savedCafes.forEach((cafe) => toggleSaved(cafe.id)))}>
+            Clear all {savedCafes.length}
           </button>
         )}
       </div>
 
       {savedCafes.length > 0 ? (
-        <>
-          <div className="saved-summary"><Bookmark size={14} /> {savedCafes.length} {savedCafes.length === 1 ? "café" : "cafés"} saved</div>
-          <div className="cafe-grid saved-grid">
-            {savedCafes.map((cafe) => (
-              <CafeCard key={cafe.id} cafe={cafe} saved={isSaved(cafe.id)} onSave={() => toggleSaved(cafe.id)} />
-            ))}
-          </div>
-        </>
+        <div className="saved-grid">
+          {savedCafes.map((cafe) => (
+            <div key={cafe.id} style={{ viewTransitionName: `cafe-${cafe.id}` }}>
+              <CafeCard cafe={cafe} saved={isSaved(cafe.id)} onSave={() => withTransition(() => toggleSaved(cafe.id))} />
+            </div>
+          ))}
+        </div>
       ) : (
-        <div className="saved-empty">
-          <div className="saved-empty-icon"><Coffee size={25} /></div>
-          <h2>0 cafés saved</h2>
-          <p>Bookmark a café from the guide and it will appear here.</p>
-          <Link href="/explore" className="header-cta"><Compass size={16} /> Find cafés <span>↗</span></Link>
+        <div className="empty-state">
+          <Tumbler size={40} />
+          <h2>Nothing saved yet</h2>
+          <p>Tap the bookmark on any café and it will be kept here, in this browser.</p>
+          <Link href="/explore" className="button-primary">Find cafés</Link>
         </div>
       )}
     </main>

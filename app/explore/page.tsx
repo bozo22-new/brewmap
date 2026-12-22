@@ -2,15 +2,23 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Coffee, Filter, Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
 import CafeCard from "@/components/CafeCard";
-import CafeMap from '@/components/CafeMapLoader';
+import CafeMap from "@/components/CafeMapLoader";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
+import Tumbler from "@/components/Tumbler";
 
 type SortOption = "recommended" | "rating" | "price-low" | "price-high";
 
-const facilityFilters = ["Wi-Fi", "Power outlets", "Quiet", "Outdoor"];
+// Only offer filters and sorts the listings can answer; they appear once the data has them.
+const facilityFilters = [
+  cafes.some((cafe) => cafe.wifi) && "Wi-Fi",
+  cafes.some((cafe) => cafe.outlets) && "Power outlets",
+  cafes.some((cafe) => cafe.quiet) && "Quiet",
+  cafes.some((cafe) => cafe.outdoor) && "Outdoor",
+].filter((filter): filter is string => Boolean(filter));
+const hasPrices = cafes.some((cafe) => cafe.price !== "—");
 const moods = ["Work & study", "Catch up", "Coffee date", "Specialty coffee"];
 
 const moodMatches: Record<string, string[]> = {
@@ -30,7 +38,6 @@ function ExploreContent() {
   const [area, setArea] = useState(params.get("area") || "All areas");
   const [filters, setFilters] = useState<string[]>([]);
   const [activeMood, setActiveMood] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const { isSaved, toggleSaved } = useSavedCafes();
   const [selected, setSelected] = useState<string>();
@@ -99,129 +106,72 @@ function ExploreContent() {
     return matchingCafes;
   }, [query, area, filters, activeMood, sortBy]);
 
-  const activeFilterCount = filters.length + (activeMood ? 1 : 0);
+  const isFiltered = Boolean(query || filters.length || activeMood || area !== "All areas");
 
   return (
     <main className="explore-page">
-      <div className="explore-intro" data-enter>
-        <div className="eyebrow">30 listings · eight neighbourhoods</div>
-        <h1>
-          Find cafés in <em>Chennai.</em>
-        </h1>
-        <p>Search by café name, neighbourhood, mood or listed amenity.</p>
-      </div>
+      <h1>Cafés in Chennai</h1>
 
       <div className="explore-controls">
-        <div className="explore-search-field">
-          <label htmlFor="cafe-search">Search cafés</label>
-          <div className="explore-search">
-            <Search size={17} aria-hidden="true" />
-            <input
-              id="cafe-search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActiveMood("");
-              }}
-              placeholder="Name, neighbourhood or tag"
-            />
-            {query && (
-              <button type="button" className="search-clear" onClick={() => setQuery("")} aria-label="Clear search">
-                <X size={15} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+        <div className="search-box">
+          <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveMood("");
+            }}
+            aria-label="Search cafés"
+            placeholder="Name, area or tag"
+          />
+          {query && (
+            <button type="button" className="search-clear" onClick={() => setQuery("")} aria-label="Clear search">
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
         </div>
-
-        <label className="sr-select-label">
-          <span className="sr-only">Filter by neighbourhood</span>
-          <select value={area} onChange={(event) => setArea(event.target.value)} aria-label="Filter by neighbourhood">
+        <select value={area} onChange={(event) => setArea(event.target.value)} aria-label="Filter by neighbourhood">
           {areas.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>
           ))}
-          </select>
-        </label>
-
-        <button
-          className={`filter-toggle ${showFilters ? "active" : ""}`}
-          onClick={() => setShowFilters((current) => !current)}
-          aria-expanded={showFilters}
-        >
-          <SlidersHorizontal size={16} /> Filters
-          {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
-        </button>
+        </select>
       </div>
 
-      <div className="explore-moods">
-        <span className="explore-moods-label">IN THE MOOD FOR</span>
-        {moods.map((mood) => (
-          <button
-            key={mood}
-            className={`filter-chip ${activeMood === mood ? "selected" : ""}`}
-            onClick={() => chooseMood(mood)}
-            aria-pressed={activeMood === mood}
-          >
-            {mood}
-          </button>
-        ))}
+      <div className="explore-filters">
+        <div className="chip-row" role="group" aria-label="Mood">
+          {moods.map((mood) => (
+            <button key={mood} type="button" className="chip" onClick={() => chooseMood(mood)} aria-pressed={activeMood === mood}>
+              {mood}
+            </button>
+          ))}
+        </div>
+        <div className="chip-row" role="group" aria-label="Amenities">
+          {facilityFilters.map((filter) => (
+            <button key={filter} type="button" className="chip" onClick={() => toggleFilter(filter)} aria-pressed={filters.includes(filter)}>
+              {filter}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {showFilters && (
-        <section className="advanced-filters" aria-label="Facility filters">
-          <div>
-            <strong>What do you need?</strong>
-            <p>Choose the facilities that matter to you.</p>
-          </div>
-          <div className="advanced-filter-options">
-            {facilityFilters.map((filter) => (
-              <button
-                key={filter}
-                className={`filter-chip ${filters.includes(filter) ? "selected" : ""}`}
-                onClick={() => toggleFilter(filter)}
-                aria-pressed={filters.includes(filter)}
-              >
-                <Filter size={12} /> {filter}
-              </button>
-            ))}
-          </div>
-          <button className="clear-filters" onClick={clearFilters}>Clear all</button>
-        </section>
-      )}
-
-      <div className="filter-row">
-        {filters.map((filter) => (
-          <button className="active-filter-tag" key={filter} onClick={() => toggleFilter(filter)}>
-            {filter} <X size={12} />
-          </button>
-        ))}
-        {activeMood && (
-          <button className="active-filter-tag" onClick={() => setActiveMood("")}>
-            {activeMood} <X size={12} />
-          </button>
-        )}
-        <span className="results-count">{results.length} {results.length === 1 ? "place" : "places"} to explore</span>
-      </div>
-
-      <div className="mobile-view-toggle">
-        <button className={mode === "list" ? "active" : ""} onClick={() => setMode("list")} aria-pressed={mode === "list"}>List</button>
-        <button className={mode === "map" ? "active" : ""} onClick={() => setMode("map")} aria-pressed={mode === "map"}>Map</button>
+      <div className="mobile-view-toggle" data-mode={mode}>
+        <button type="button" onClick={() => setMode("list")} aria-pressed={mode === "list"}>List</button>
+        <button type="button" onClick={() => setMode("map")} aria-pressed={mode === "map"}>Map</button>
       </div>
 
       <div className="explore-layout">
         <div className={`results-panel ${mode === "map" ? "hide-mobile" : ""}`}>
           <div className="results-top">
-            <span>Showing {results.length} cafés</span>
-            <label className="sort-control">
-              <span>Sort by</span>
-              <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} aria-label="Sort cafés">
-                <option value="recommended">Recommended</option>
-                <option value="rating">Highest rated</option>
-                <option value="price-low">Price: low to high</option>
-                <option value="price-high">Price: high to low</option>
-              </select>
-            </label>
+            <span role="status">{results.length} {results.length === 1 ? "café" : "cafés"}</span>
+            {isFiltered && <button type="button" className="clear-filters" onClick={clearFilters}>Clear filters</button>}
+            <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} aria-label="Sort cafés">
+              <option value="recommended">Guide order</option>
+              <option value="rating">Highest rated</option>
+              {hasPrices && <option value="price-low">Price: low to high</option>}
+              {hasPrices && <option value="price-high">Price: high to low</option>}
+            </select>
           </div>
 
           {results.length > 0 ? (
@@ -239,10 +189,10 @@ function ExploreContent() {
             </div>
           ) : (
             <div className="empty-state">
-              <Coffee size={28} />
-              <h3>No cafés found just yet.</h3>
-              <p>Try another search, choose a different area or remove a filter.</p>
-              <button onClick={clearFilters}>Clear filters</button>
+              <Tumbler size={40} />
+              <h2>No cafés match</h2>
+              <p>Try another area or take a filter off.</p>
+              <button type="button" className="button-secondary" onClick={clearFilters}>Clear filters</button>
             </div>
           )}
         </div>
@@ -254,12 +204,13 @@ function ExploreContent() {
     </main>
   );
 }
+
 export default function Explore() {
   return (
     <Suspense
       fallback={
         <main className="explore-page">
-          Loading cafés...
+          <h1>Cafés in Chennai</h1>
         </main>
       }
     >
