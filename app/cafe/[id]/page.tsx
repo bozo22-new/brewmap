@@ -1,20 +1,37 @@
-"use client";
-
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { ArrowLeft, Bookmark, Star, Trees, Volume1, Wifi, Zap } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Star, Trees, Volume1, Wifi, Zap } from "lucide-react";
 import { cafes } from "@/lib/cafes";
 import CafePicture from "@/components/CafePicture";
-import { useSavedCafes } from "@/components/SavedCafesProvider";
+import { BackToResults, SaveCafe } from "@/components/CafeActions";
 
-export default function CafeDetail() {
-  const { id } = useParams<{ id: string }>();
-  const { isSaved, toggleSaved } = useSavedCafes();
+type Props = { params: Promise<{ id: string }> };
+
+// Every café is built ahead of time, so any other address is a real 404.
+export const dynamicParams = false;
+export const generateStaticParams = () => cafes.map(({ id }) => ({ id }));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const cafe = cafes.find((item) => item.id === id);
+  if (!cafe) return {};
+
+  const title = `${cafe.name}, ${cafe.area}`;
+  const description = cafe.description || `${cafe.tags[0]} in ${cafe.area}, Chennai. See where it is on the map and get directions.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/cafe/${id}` },
+    openGraph: { title, description, type: "website", siteName: "BrewMap" },
+  };
+}
+
+export default async function CafeDetail({ params }: Props) {
+  const { id } = await params;
   const cafe = cafes.find((item) => item.id === id);
 
-  if (!cafe) return <main className="empty-state not-found"><h1>That café isn’t in the guide</h1><Link href="/explore" className="button-primary">See all cafés</Link></main>;
+  if (!cafe) notFound();
 
-  const saved = isSaved(cafe.id);
   // mapsQuery is "name, address"; the name is already the page title.
   const address = cafe.mapsQuery.split(", ").slice(1).join(", ");
   const amenities = [
@@ -26,7 +43,7 @@ export default function CafeDetail() {
 
   return (
     <main className="detail-page">
-      <Link href="/explore" className="back-link"><ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> All cafés</Link>
+      <BackToResults />
       <h1>{cafe.name}</h1>
       <p className="detail-meta">
         <span>{cafe.area}</span>
@@ -58,9 +75,7 @@ export default function CafeDetail() {
           <address>{address}</address>
           <p>Check opening hours before you go.</p>
           <a className="button-primary" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cafe.mapsQuery)}`} target="_blank" rel="noreferrer">Get directions</a>
-          <button className={`button-secondary save-detail${saved ? " is-saved" : ""}`} type="button" onClick={() => toggleSaved(cafe.id)} aria-pressed={saved}>
-            <Bookmark size={18} strokeWidth={1.5} aria-hidden="true" />{saved ? "Saved" : "Save café"}
-          </button>
+          <SaveCafe id={cafe.id} />
         </aside>
       </div>
     </main>

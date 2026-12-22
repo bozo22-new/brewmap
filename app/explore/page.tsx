@@ -1,15 +1,20 @@
 "use client";
 
-import { Suspense, useDeferredValue, useMemo, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { areas, cafes } from "@/lib/cafes";
+import { createSearch } from "@/lib/search";
+import { LAST_SEARCH } from "@/components/CafeActions";
 import CafeCard from "@/components/CafeCard";
 import CafeMap from "@/components/CafeMapLoader";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
 import Tumbler from "@/components/Tumbler";
 
 type SortOption = "recommended" | "rating" | "price-low" | "price-high";
+
+// Every listing counts as a café in Chennai, whatever it calls itself.
+const search = createSearch(cafes.map((cafe) => `cafe ${cafe.name} ${cafe.area} ${cafe.description} ${cafe.mapsQuery} ${cafe.tags.join(" ")} chennai`));
 
 // Only offer filters and sorts the listings can answer; they appear once the data has them.
 const PAGE = 48;
@@ -30,21 +35,81 @@ const moodMatches: Record<string, string[]> = {
   "Specialty coffee": ["specialty coffee"],
 };
 
+// The filters live in the address, so a search can be shared and is still there on the way back.
+function readFilters(params: URLSearchParams) {
+  const pick = (name: string, allowed: string[], fallback: string) => {
+    const value = params.get(name);
+    return value && allowed.includes(value) ? value : fallback;
+  };
+  return {
+    query: params.get("q") ?? "",
+    area: pick("area", areas, "All areas"),
+    filters: facilityFilters.filter((filter) => params.getAll("filter").includes(filter)),
+    activeMood: pick("mood", moods, ""),
+    sortBy: pick("sort", ["rating", ...(hasPrices ? ["price-low", "price-high"] : [])], "recommended") as SortOption,
+    limit: Math.max(PAGE, Number(params.get("show")) || 0),
+  };
+}
+
+function writeFilters({ query, area, filters, activeMood, sortBy, limit }: ReturnType<typeof readFilters>) {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  if (area !== "All areas") params.set("area", area);
+  if (activeMood) params.set("mood", activeMood);
+  filters.forEach((filter) => params.append("filter", filter));
+  if (sortBy !== "recommended") params.set("sort", sortBy);
+  if (limit > PAGE) params.set("show", String(limit));
+  return params.toString();
+}
+
 function priceValue(price: string) {
   return price === "—" ? 99 : price.length;
 }
 
 function ExploreContent() {
   const params = useSearchParams();
-  const [query, setQuery] = useState(params.get("q") || "");
-  const [area, setArea] = useState(params.get("area") || "All areas");
-  const [filters, setFilters] = useState<string[]>([]);
-  const [activeMood, setActiveMood] = useState("");
-  const [sortBy, setSortBy] = useState<SortOption>("recommended");
+  const [initial] = useState(() => readFilters(params));
+  const [query, setQuery] = useState(initial.query);
+  const [area, setArea] = useState(initial.area);
+  const [filters, setFilters] = useState(initial.filters);
+  const [activeMood, setActiveMood] = useState(initial.activeMood);
+  const [sortBy, setSortBy] = useState(initial.sortBy);
   const { isSaved, toggleSaved } = useSavedCafes();
   const [selected, setSelected] = useState<string>();
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(initial.limit);
   const [mode, setMode] = useState<"list" | "map">("list");
+
+  const address = writeFilters({ query, area, filters, activeMood, sortBy, limit });
+  const written = useRef(params.toString());
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(LAST_SEARCH, address);
+    } catch {
+      // Storage can be blocked; the back link then leads to the full list.
+    }
+    if (address === written.current) return;
+    // Browsers limit how often an address may change, so wait for a pause in typing.
+    const timer = setTimeout(() => {
+      written.current = address;
+      window.history.replaceState(null, "", address ? `/explore?${address}` : "/explore");
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [address]);
+
+  // A link to another search, such as Explore in the header, arrives while this page is already open.
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search);
+    if (current.toString() === written.current) return;
+    written.current = current.toString();
+    const next = readFilters(current);
+    setQuery(next.query);
+    setArea(next.area);
+    setFilters(next.filters);
+    setActiveMood(next.activeMood);
+    setSortBy(next.sortBy);
+    setLimit(next.limit);
+  }, [params]);
 
   const toggleFilter = (value: string) => {
     setFilters((current) =>
@@ -65,17 +130,16 @@ function ExploreContent() {
     setFilters([]);
     setActiveMood("");
     setSortBy("recommended");
+    setLimit(PAGE);
   };
 
   const results = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    const matchingCafes = cafes.filter((cafe) => {
+    const found = search(query);
+    const matchingCafes = cafes.filter((cafe, index) => {
       const matchesArea = area === "All areas" || cafe.area === area;
-      const searchableText = `${cafe.name} ${cafe.area} ${cafe.description} ${cafe.mapsQuery.replace("Chennai", "")} ${cafe.tags.join(" ")}`.toLowerCase();
       const queryMoodTags = moodMatches[query.trim()] || [];
       const matchesQuery =
-        !normalizedQuery ||
-        searchableText.includes(normalizedQuery) ||
+        found.has(index) ||
         queryMoodTags.some((tag) => cafe.tags.some((cafeTag) => cafeTag.toLowerCase() === tag));
       const matchesMood =
         !activeMood ||

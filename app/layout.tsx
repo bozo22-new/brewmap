@@ -5,13 +5,15 @@ import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import Header from "@/components/Header";
+import { siteUrl } from "@/lib/site";
 import { SavedCafesProvider } from "@/components/SavedCafesProvider";
 
 const display = Funnel_Display({ subsets: ["latin"], variable: "--font-funnel-display" });
 const body = Funnel_Sans({ subsets: ["latin"], variable: "--font-funnel-sans" });
 
 export const metadata: Metadata = {
-  title: "BrewMap, a map of Chennai cafés",
+  metadataBase: new URL(siteUrl),
+  title: { default: "BrewMap, a map of Chennai cafés", template: "%s | BrewMap" },
   description: "Search café listings across Chennai, compare neighbourhoods and amenities, and save places for later.",
   openGraph: {
     title: "BrewMap, a map of Chennai cafés",
