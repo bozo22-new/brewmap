@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Bookmark, Menu, X } from "lucide-react";
 import { useSavedCafes } from "@/components/SavedCafesProvider";
-import Tumbler from "@/components/Tumbler";
+import Logo from "@/components/Logo";
 
 export default function Header() {
   const pathname = usePathname();
@@ -20,7 +20,7 @@ export default function Header() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="topbar">
         <Link href="/" className="brand" aria-label="BrewMap home" onClick={closeMenu}>
-          <Tumbler size={26} />
+          <Logo size={32} />
           <span>brewmap</span>
         </Link>
 

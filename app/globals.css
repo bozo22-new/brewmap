@@ -96,7 +96,6 @@ select { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 
 /* Header */
 .topbar { height: var(--header); position: sticky; z-index: 1000; top: 0; display: flex; align-items: center; gap: 48px; padding-inline: max(var(--page-gutter), calc((100% - var(--content)) / 2)); border-bottom: 1px solid var(--line); background: var(--bg); view-transition-name: topbar; }
 .brand { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font: 500 22px/1 var(--font-display); letter-spacing: -.02em; }
-.brand svg { color: var(--accent); }
 .site-nav { display: flex; align-items: center; gap: 32px; color: var(--muted); font-size: 15px; }
 .site-nav a, .saved-link { min-height: 44px; display: inline-flex; align-items: center; transition: color 160ms ease; }
 .site-nav a[aria-current="page"], .saved-link[aria-current="page"] { color: var(--ink); }

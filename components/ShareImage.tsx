@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { TUMBLER_PATH } from "@/components/Tumbler";
+import Logo from "@/components/Logo";
 
 export const shareImageSize = { width: 1200, height: 630 };
 
@@ -9,7 +9,7 @@ export function shareImage(title: string, detail: string) {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 80, color: "#f1e9df", background: "#1b1815" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 44 }}>
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="#c99d6c"><path d={TUMBLER_PATH} /></svg>
+          <Logo size={80} />
           brewmap
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
