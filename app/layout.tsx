@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import Link from "next/link";
-import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import Header from "@/components/Header";
+import VisitCounter from "@/components/VisitCounter";
 import { siteUrl } from "@/lib/site";
 import { SavedCafesProvider } from "@/components/SavedCafesProvider";
 
@@ -44,7 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <p>Photos are stand-ins from Unsplash and do not show the cafés themselves. Maps © OpenStreetMap contributors, © CARTO. Unchecked listings from Overture Maps.</p>
           </footer>
         </SavedCafesProvider>
-        <Analytics />
+        <VisitCounter />
       </body>
     </html>
   );

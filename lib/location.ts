@@ -2,7 +2,7 @@ export type Place = { latitude: number; longitude: number };
 
 const CHENNAI: Place = { latitude: 13.05, longitude: 80.22 };
 
-// Kept for this visit only, so going back to the results does not ask again. It never leaves the browser.
+// Kept for this visit only, so going back to the results does not ask again. It is never sent anywhere, but the map pictures requested around it show CARTO the rough area.
 let here: Place | undefined;
 export const knownPlace = () => here;
 

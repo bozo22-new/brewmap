@@ -92,7 +92,7 @@ export default function Home() {
           <div className="about-copy">
             <p>Listings with a description are put together from the café’s own website, its public listing or a published write-up. Wi-Fi, quiet and outdoor seating are marked when one of those sources mentions them.</p>
             <p>Listings marked “not checked yet” come from Overture Maps, an open map dataset, so some may have moved or closed.</p>
-            <p>Opening hours come from the same sources. “Near me” works in your browser, and your location isn’t sent to us. We count visits to each page without cookies.</p>
+            <p>Opening hours come from the same sources. “Near me” works in your browser, and your location isn’t sent to us. The map pictures come from CARTO, which can see roughly which part of the city you’re looking at. We count visits to each page without cookies, and leave out what you search for.</p>
             <p>If something isn’t marked, it hasn’t been confirmed yet. The café may still have it, so call ahead if you’re counting on it.</p>
           </div>
         </div>

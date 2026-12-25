@@ -1,5 +1,9 @@
 node_modules
 .next
-.env.local
+.env*
+!.env.example
+*.pem
+.vercel
+.claude/settings.local.json
 .DS_Store
 .taste-skill/
