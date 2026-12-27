@@ -16,7 +16,7 @@ const sections = collections.map((collection, index) => {
   const asMenu = index % 2 === 1;
   const picks: Cafe[] = [];
   for (const cafe of collection.cafes) {
-    if (used.has(cafe.name) || (!cafe.image && !(asMenu && picks.length))) continue;
+    if (used.has(cafe.name)) continue;
     used.add(cafe.name);
     picks.push(cafe);
     if (picks.length === (asMenu ? 7 : 4)) break;

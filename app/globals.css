@@ -144,9 +144,6 @@ select { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 
 .area-streets img { max-width: none; position: absolute; }
 .area-pin { width: 26px; height: 26px; position: absolute; display: grid; place-items: center; margin: -13px 0 0 -13px; border-radius: 50%; color: var(--accent-ink); background: var(--accent); box-shadow: 0 0 0 3px rgb(27 24 21 / 70%); transform: scale(.5); transition: transform 240ms var(--ease-out); }
 .is-large .area-pin { transform: scale(.7); }
-.street-picture { position: relative; overflow: hidden; background: #1c1a17; }
-.street-picture .area-map { top: 50%; }
-.street-picture .area-pin { transform: none; }
 .more-areas { margin-top: 24px; }
 .area-label { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding: 56px 16px 16px; background: linear-gradient(to top, #1b1815 45%, rgb(27 24 21 / 0)); }
 .area-label h3 { font-size: 22px; line-height: 1.2; letter-spacing: -.01em; }
@@ -162,8 +159,9 @@ select { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 
 /* Café cards */
 .cafe-card { height: 100%; min-width: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); transition: border-color 160ms ease; }
 .cafe-card.is-selected { border-color: var(--accent); }
-.cafe-image-wrap { aspect-ratio: 3 / 2; overflow: hidden; background: var(--surface); }
+.cafe-image-wrap { aspect-ratio: 3 / 2; position: relative; overflow: hidden; background: var(--surface); }
 .cafe-image { width: 100%; height: 100%; object-fit: cover; transition: transform 400ms var(--ease-out); }
+.stock-label { position: absolute; bottom: 8px; left: 8px; padding: 4px 8px; border-radius: 4px; color: var(--muted); background: rgb(27 24 21 / 84%); font-size: 12px; line-height: 16px; }
 .save-button { width: 44px; height: 44px; position: absolute; z-index: 2; top: 8px; right: 8px; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); color: var(--ink); background: rgb(27 24 21 / 84%); }
 .save-button svg, .sheet-save svg { fill: transparent; transition: fill 160ms ease; }
 .save-button.is-saved, .sheet-save.is-saved svg { color: var(--accent); }
@@ -254,7 +252,8 @@ select { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 
 .back-link svg { transition: transform 160ms var(--ease-out); }
 .detail-meta a, .area-intro a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
 .detail-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; color: var(--muted); }
-.detail-image { width: 100%; height: clamp(260px, 34vw, 420px); margin-top: 32px; border-radius: var(--radius-md); object-fit: cover; }
+.detail-picture { position: relative; margin-top: 32px; }
+.detail-image { display: block; width: 100%; height: clamp(260px, 34vw, 420px); border-radius: var(--radius-md); object-fit: cover; }
 .detail-columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 40px 72px; margin-top: 40px; }
 .detail-columns h2 { font-size: 24px; }
 .detail-copy { max-width: 62ch; font-size: 18px; line-height: 1.6; }
@@ -323,7 +322,7 @@ select { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 
 .sheet-cafe { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; align-items: start; gap: 12px; }
 .sheet-cafe strong { display: block; font: 500 19px/1.25 var(--font-display); overflow-wrap: anywhere; }
 .sheet-cafe .cafe-tags { display: -webkit-box; overflow: hidden; margin-top: 4px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.sheet-picture { height: 96px; overflow: hidden; border-radius: var(--radius-sm); }
+.sheet-picture { height: 96px; position: relative; overflow: hidden; border-radius: var(--radius-sm); }
 .sheet-close { width: 44px; height: 44px; display: grid; place-items: center; margin: -8px -8px 0 0; border: 0; color: var(--muted); background: transparent; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; }
 .sheet-actions > * { padding-inline: 8px; }

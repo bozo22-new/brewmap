@@ -2,6 +2,7 @@ import type { Hours } from "./hours";
 import listedHours from "./hours.json";
 import openCafes from "./open-cafes.json";
 import researched from "./researched.json";
+import { createStandIns } from "./stand-ins";
 
 export type Cafe = {
   id: string;
@@ -2821,6 +2822,7 @@ const checkedCafes: Cafe[] = [
 // Imported cafés since looked into, by id. These details replace the imported ones.
 const details = researched as Record<string, Partial<Cafe>>;
 
+const standIn = createStandIns();
 const importedCafes = (openCafes as [string, string, string, string, string, number, number][]).map(
   ([id, name, area, kind, address, latitude, longitude]): Cafe => ({
     id,
@@ -2830,6 +2832,7 @@ const importedCafes = (openCafes as [string, string, string, string, string, num
     price: "—",
     rating: "—",
     reviews: 0,
+    image: standIn(name, kind, area),
     tags: [kind],
     wifi: false,
     outlets: false,

@@ -70,7 +70,7 @@ export default async function CafeDetail({ params }: Props) {
         {cafe.rating !== "—" && <span className="rating"><Star size={14} fill="currentColor" aria-hidden="true" />{cafe.rating} from {cafe.reviews.toLocaleString("en-IN")} reviews</span>}
         {cafe.price !== "—" && <span>{cafe.price}</span>}
       </p>
-      <CafePicture cafe={cafe} large />
+      <div className="detail-picture"><CafePicture cafe={cafe} large /></div>
 
       <div className="detail-columns">
         <section aria-label={`${cafe.name} details`}>
@@ -84,7 +84,7 @@ export default async function CafeDetail({ params }: Props) {
             {amenities.map(([Icon, label]) => <li key={label}><Icon size={18} strokeWidth={1.5} aria-hidden="true" />{label}</li>)}
           </ul>
           </>}
-          <p className="detail-note">These details come from public listings and may have changed. If you need Wi-Fi or a plug point, call ahead.{cafe.image && " The photo is a stand-in and does not show this café."}</p>
+          <p className="detail-note">These details come from public listings and may have changed. If you need Wi-Fi or a plug point, call ahead.</p>
           </>}
         </section>
 
