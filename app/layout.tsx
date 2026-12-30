@@ -14,11 +14,11 @@ const body = Funnel_Sans({ subsets: ["latin"], variable: "--font-funnel-sans" })
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "BrewMap, a map of Chennai cafés", template: "%s | BrewMap" },
-  description: "Search café listings across Chennai, compare neighbourhoods and amenities, and save places for later.",
+  title: { default: "Cafés in Chennai to study, work or meet | BrewMap", template: "%s | BrewMap" },
+  description: "Find cafés in Chennai by area or mood, from filter coffee to places to study or work. See them on one map, with directions and opening hours where they’re listed.",
   openGraph: {
-    title: "BrewMap, a map of Chennai cafés",
-    description: "Search café listings across Chennai, compare neighbourhoods and amenities, and save places for later.",
+    title: "Cafés in Chennai to study, work or meet | BrewMap",
+    description: "Find cafés in Chennai by area or mood, from filter coffee to places to study or work. See them on one map, with directions and opening hours where they’re listed.",
     type: "website",
   },
   twitter: { card: "summary_large_image" },

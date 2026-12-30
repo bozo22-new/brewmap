@@ -15,6 +15,18 @@ function periods(hours: Hours, day: number) {
   });
 }
 
+// Opening hours as schema.org wants them. A day off opens and closes at 00:00; a day that isn't listed is left out.
+export function hoursForSearch(hours: Hours) {
+  return DAY_NAMES.flatMap((dayOfWeek, day) => {
+    const entry = typeof hours === "string" ? hours : hours[day];
+    if (entry == null) return [];
+    return (entry || "00:00-00:00").split(",").map((period) => {
+      const [opens, closes] = period.split("-");
+      return { "@type": "OpeningHoursSpecification", dayOfWeek, opens, closes: entry && opens === closes ? "23:59" : closes };
+    });
+  });
+}
+
 function formatTime(minutes: number) {
   const hour = Math.floor(minutes / 60) % 24;
   const rest = minutes % 60;

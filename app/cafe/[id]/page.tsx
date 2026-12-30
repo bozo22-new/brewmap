@@ -5,7 +5,8 @@ import { Star, Trees, Volume1, Wifi, Zap } from "lucide-react";
 import { cafes } from "@/lib/cafes";
 import type { Cafe } from "@/lib/cafes";
 import { formatDistance, kilometres } from "@/lib/location";
-import { areaPath, reportUrl } from "@/lib/site";
+import { hoursForSearch } from "@/lib/hours";
+import { areaPath, reportUrl, siteUrl } from "@/lib/site";
 import CafeGrid from "@/components/CafeGrid";
 import CafePicture from "@/components/CafePicture";
 import OpeningHours from "@/components/OpeningHours";
@@ -40,6 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/cafe/${id}` },
+    // Unchecked pages say nearly the same thing, so search engines skip them until we have looked into the café.
+    robots: cafe.unchecked ? { index: false } : undefined,
     openGraph: { title, description, type: "website", siteName: "BrewMap" },
   };
 }
@@ -61,8 +64,28 @@ export default async function CafeDetail({ params }: Props) {
     [Trees, "Outdoor seating", cafe.outdoor],
   ] as const).filter(([, , listed]) => listed);
 
+  // Facts for search engines. Ratings come from other sites and the stock photo is not the café, so both stay out.
+  const facts = {
+    "@context": "https://schema.org",
+    "@type": "CafeOrCoffeeShop",
+    name: cafe.name,
+    url: `${siteUrl}/cafe/${cafe.id}`,
+    description: cafe.description,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: address.replace(/,? Chennai( \d{6})?$/, "") || undefined,
+      addressLocality: "Chennai",
+      addressRegion: "Tamil Nadu",
+      postalCode: address.match(/\b\d{6}$/)?.[0],
+      addressCountry: "IN",
+    },
+    geo: cafe.latitude != null ? { "@type": "GeoCoordinates", latitude: cafe.latitude, longitude: cafe.longitude } : undefined,
+    openingHoursSpecification: cafe.hours && hoursForSearch(cafe.hours),
+  };
+
   return (
     <main className="detail-page">
+      {!cafe.unchecked && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(facts).replace(/</g, "\\u003c") }} />}
       <BackToResults />
       <h1>{cafe.name}</h1>
       <p className="detail-meta">
